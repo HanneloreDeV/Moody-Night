@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d1147" />
+    <title>Moody night for TV</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.metahub.space" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Unbounded:wght@500;600&display=swap" rel="stylesheet" />
+    <!-- Google Cast Receiver SDK. On a normal TV browser this does not load; the page still works with a remote. -->
+    <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  </head>
+  <body class="tv-body">
+    <div id="root"></div>
+    <noscript>Moody night for TV needs JavaScript to show picks.</noscript>
+    <script type="module" src="/src/receiver.jsx"></script>
+  </body>
+</html>

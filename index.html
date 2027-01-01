@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d1147" />
+    <meta name="description" content="Moody night picks movies and series from Stremio for the mood you are in. It learns what you like on this device and opens titles in Stremio." />
+    <title>Moody night · Stremio picks for your mood</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.metahub.space" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Unbounded:wght@500;600&display=swap" rel="stylesheet" />
+    <script>
+      window.__onGCastApiAvailable = function (available) {
+        if (available) window.dispatchEvent(new Event('cast-api-ready'));
+      };
+    </script>
+    <script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Moody night needs JavaScript to show your picks.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
