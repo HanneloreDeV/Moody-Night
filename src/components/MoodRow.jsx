@@ -1,0 +1,114 @@
+import styles from './MoodRow.module.css';
+import { useState } from 'react';
+import { StarIcon, TypeIcon } from './Icons.jsx';
+import { typeKind } from './ui/Badge.jsx';
+import { cx } from '../lib/cx.js';
+import { fallbackGradient, largerPoster, lengthLine, ratingText, runtimeLabel, stremioUrl } from '../lib/format.js';
+
+function titleFacts(meta) {
+  const bits = [];
+  if (meta.year) bits.push(meta.year);
+  bits.push(meta.type === 'series' ? lengthLine(meta) : runtimeLabel(meta) || 'Movie');
+  return bits;
+}
+
+export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, onPreviewEnd, className = '' }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const poster = largerPoster(meta.poster);
+  const showImage = poster && !imageFailed;
+  const startPreview = () => onPreview?.(meta, moodId);
+  const endPreview = () => onPreviewEnd?.();
+
+  return (
+    <a
+      className={cx(styles['title-card'], styles[`title-card-${size}`], className)}
+      href={stremioUrl(meta)}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => { event.preventDefault(); onOpen(meta, moodId, 'card'); }}
+      onMouseEnter={startPreview}
+      onMouseLeave={endPreview}
+      onFocus={startPreview}
+      onBlur={endPreview}
+      aria-label={`${meta.name}. ${meta.type === 'series' ? 'Series' : 'Movie'}${meta.rating ? `, IMDb ${ratingText(meta)}` : ''}. Open details.`}
+      draggable="false"
+    >
+      <span className={styles['card-art']} style={{ background: fallbackGradient(meta.id) }}>
+        {showImage && (
+          <img
+            src={poster}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+            onError={() => setImageFailed(true)}
+          />
+        )}
+        <span className={styles['card-orb']} aria-hidden="true" />
+      </span>
+      <span className={styles['card-shade']} aria-hidden="true" />
+
+      {meta.rating ? (
+        <span className={styles['card-rating']} aria-hidden="true"><StarIcon width="13" height="13" /> {ratingText(meta)}</span>
+      ) : null}
+      <span className={cx(styles['card-type'], styles[`card-type-${typeKind(meta.type)}`])} aria-hidden="true">
+        <TypeIcon type={meta.type} width="14" height="14" />
+      </span>
+
+      <span className={styles['card-text']}>
+        <b>{meta.name}</b>
+        <span>{lengthLine(meta)}</span>
+      </span>
+    </a>
+  );
+}
+
+export function CardPreview({ meta }) {
+  if (!meta) return null;
+  const genres = meta.genres?.slice(0, 3).join(' · ') || '';
+  return (
+    <aside className={styles['card-preview']} aria-hidden="true">
+      <b className={styles['card-preview-name']}>{meta.name}</b>
+      <span className={styles['card-preview-meta']}>
+        <TypeIcon type={meta.type} width="14" height="14" className={cx(styles['card-preview-type'], styles[`card-preview-type-${typeKind(meta.type)}`])} />{' '}
+        {titleFacts(meta).join(' · ')}
+        {meta.rating ? (
+          <>
+            {' · '}
+            <span className={styles['meta-rating']}><StarIcon width="13" height="13" /> {ratingText(meta)}</span>
+          </>
+        ) : null}
+      </span>
+      {genres && <span className={styles['card-preview-genres']}>{genres}</span>}
+      {meta.description && <p className={styles['card-preview-desc']}>{meta.description}</p>}
+      <span className={styles['card-preview-hint']}>Click or press OK for details</span>
+    </aside>
+  );
+}
+
+export default function MoodRow({ row, onOpen, onPreview, onPreviewEnd }) {
+  const { mood, items } = row;
+
+  return (
+    <section className={styles['mood-row']} aria-labelledby={`mood-row-${mood.id}`}>
+      <div className={styles['row-heading']}>
+        <div className={styles['row-title-wrap']}>
+          <h2 id={`mood-row-${mood.id}`}>{mood.rowTitle}</h2>
+        </div>
+      </div>
+      <div className={styles['row-scroller']} role="list">
+        {items.map((meta) => (
+          <div className={styles['row-item']} role="listitem" key={meta.id}>
+            <TitleCard
+              meta={meta}
+              moodId={row.moodIdFor ? row.moodIdFor(meta) : mood.id}
+              onOpen={onOpen}
+              onPreview={onPreview}
+              onPreviewEnd={onPreviewEnd}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,46 @@
+/* Flat grid for Movies and Series. */
+.browse-results {
+  margin-top: var(--space-6);
+}
+
+.browse-count {
+  margin: 0 0 var(--space-12);
+  color: rgba(var(--white-rgb), 0.66);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.browse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-16);
+}
+
+.browse-item {
+  min-width: 0;
+}
+
+.browse-item .browse-card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 180 / 220;
+}
+
+.browse-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-9);
+  margin-top: var(--space-28);
+}
+
+.browse-more span {
+  color: rgba(var(--white-rgb), 0.6);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+
+.browse-card {
+  composes: title-card from './MoodRow.module.css';
+}

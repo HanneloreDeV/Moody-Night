@@ -1,0 +1,45 @@
+/* Layout parts shared by the sections in the tune panel. */
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.picker-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-16);
+  width: 100%;
+  margin-bottom: var(--space-10);
+}
+
+.picker-heading b {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.picker-heading span {
+  color: rgba(var(--white-rgb), 0.58);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.panel-copy {
+  margin: 0 0 var(--space-10);
+  color: rgba(var(--white-rgb), 0.64);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10);
+  margin-top: var(--space-13);
+}

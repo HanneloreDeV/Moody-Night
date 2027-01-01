@@ -1,0 +1,133 @@
+.onboarding-card {
+  width: min(100%, 750px);
+}
+
+.onboarding-art {
+  position: relative;
+  flex: none;
+  height: 136px;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--night-2), var(--teal) 34%, var(--green-vivid) 68%, var(--blue));
+}
+
+.art-sun {
+  position: absolute;
+  top: 24px;
+  right: 130px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--mint-glow);
+  box-shadow: 0 0 70px var(--mint-aqua);
+}
+
+.art-hill {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.art-hill-one {
+  top: 108px;
+  right: -180px;
+  width: 900px;
+  height: 300px;
+  background: var(--teal-deep);
+}
+
+.art-hill-two {
+  top: 128px;
+  right: 250px;
+  width: 700px;
+  height: 280px;
+  background: var(--teal-darker);
+}
+
+.art-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 10px var(--white);
+  opacity: 0.85;
+}
+
+.art-spark-one {
+  top: 30px;
+  left: 16%;
+}
+
+.art-spark-two {
+  top: 62px;
+  right: 22%;
+  width: 3px;
+  height: 3px;
+}
+
+.onboarding-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-24) var(--space-34) var(--space-26);
+  overflow-y: auto;
+}
+
+.onboarding-body h2 {
+  margin: var(--space-12) 0 var(--space-8);
+  font: 600 clamp(24px, 2.8vw, 32px) / 1.16 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.modal-lede {
+  max-width: 620px;
+  margin: 0 0 var(--space-18);
+  color: rgba(var(--white-rgb), 0.78);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-11);
+  width: 100%;
+  margin-top: var(--space-20);
+}
+
+.privacy-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+  color: rgba(var(--white-rgb), 0.58);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.privacy-note svg {
+  flex: none;
+  color: var(--mint);
+}
+
+@media (max-width: 620px) {
+  .onboarding-art {
+    height: 108px;
+  }
+
+  .onboarding-body {
+    padding: var(--space-20) var(--space-18) var(--space-22);
+  }
+
+  .onboarding-body h2 {
+    font-size: 23px;
+  }
+
+  .modal-lede {
+    margin-bottom: var(--space-14);
+    font-size: 14.5px;
+  }
+}

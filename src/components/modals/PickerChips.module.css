@@ -1,0 +1,53 @@
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-9);
+  width: 100%;
+}
+
+.picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 42px;
+  padding: var(--space-10) var(--space-17);
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: rgba(var(--white-rgb), 0.1);
+  color: var(--white);
+  font: 800 15.5px/1.1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.picker-chip:hover:not(:disabled) {
+  background: rgba(var(--white-rgb), 0.18);
+  transform: translateY(-1px);
+}
+
+.picker-chip:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.picker-chip.is-selected {
+  color: var(--ink);
+  background: linear-gradient(150deg, var(--sun), var(--peach));
+  box-shadow: 0 8px 20px rgba(var(--black-rgb), 0.2), inset 0 1px 0 rgba(var(--white-rgb), 0.45);
+}
+
+.picker-chip svg {
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .picker-chip {
+    min-height: 40px;
+    padding: var(--space-9) var(--space-13);
+    font-size: 14.5px;
+  }
+}
+
+:global(.tv-mode) .picker-chip:focus {
+  outline-offset: 4px;
+}

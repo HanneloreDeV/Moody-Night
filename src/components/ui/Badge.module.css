@@ -1,0 +1,36 @@
+/* Type symbol and meaning. Movies are blue, series are pink-lilac. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-7);
+  padding: var(--space-8) var(--space-15) var(--space-8) var(--space-12);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: none;
+  box-shadow: 0 4px 14px rgba(var(--violet-rgb), 0.28);
+}
+
+.badge svg {
+  flex: none;
+}
+
+.badge-movie {
+  background: linear-gradient(150deg, var(--movie-from), var(--movie-to));
+  color: var(--movie-ink);
+}
+
+.badge-series {
+  background: linear-gradient(150deg, var(--series-from), var(--series-to));
+  color: var(--series-ink);
+}
+
+
+@media (max-width: 620px) {
+  .badge {
+    padding: var(--space-6) var(--space-12) var(--space-6) var(--space-10);
+    font-size: 13.5px;
+  }
+}

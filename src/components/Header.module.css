@@ -1,0 +1,216 @@
+/* ---------- Top bar ---------- */
+
+.topbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-24);
+  min-height: 72px;
+  padding: var(--space-14) 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-9);
+  flex: none;
+  padding: var(--space-5) var(--space-4) var(--space-5) 0;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--white);
+  font: 600 24px/1 var(--font-brand);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: transparent;
+}
+
+.brand-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 10px rgba(var(--mint-rgb), 0.6)) drop-shadow(0 0 3px rgba(var(--mint-rgb), 0.45));
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-11) var(--space-21);
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--white);
+  font: 800 17px/1.1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nav-pill:hover {
+  background: rgba(var(--white-rgb), 0.1);
+}
+
+.nav-pill.is-active {
+  color: var(--ink);
+  background-image: linear-gradient(150deg, var(--sun), var(--peach));
+  box-shadow: 0 8px 24px rgba(var(--peach-rgb), 0.3), inset 0 1px 0 rgba(var(--white-rgb), 0.5);
+}
+
+.nav-pill.is-active:hover {
+  transform: translateY(-1px);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-9);
+  margin-left: auto;
+  flex: none;
+}
+
+.tune-button,
+.cast-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 42px;
+  padding: var(--space-10) var(--space-17);
+  border: 1px solid var(--glass-line);
+  border-radius: 99px;
+  background: rgba(var(--white-rgb), 0.11);
+  color: var(--white);
+  font: 800 14.5px/1.1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.tune-button:hover,
+.cast-button:hover {
+  background: rgba(var(--white-rgb), 0.19);
+  transform: translateY(-1px);
+}
+
+.cast-button.is-connected {
+  border-color: rgba(var(--cast-rgb), 0.6);
+  background: rgba(var(--cast-rgb), 0.2);
+  color: var(--cream);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+
+
+
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-14);
+    padding: var(--space-12) 0 var(--space-6);
+  }
+
+  .brand {
+    font-size: 21px;
+  }
+
+  .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    padding-bottom: var(--space-4);
+    scrollbar-width: none;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .brand {
+    gap: var(--space-7);
+    font-size: 19px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .tune-button,
+  .cast-button {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+
+  .tune-button span,
+  .cast-button span {
+    display: none;
+  }
+
+  .nav-pill {
+    min-height: 40px;
+    padding: var(--space-9) var(--space-14);
+    font-size: 15px;
+  }
+}
+
+:global(.tv-mode) .topbar {
+  gap: var(--space-24);
+  min-height: 62px;
+  padding: var(--space-9) 0;
+}
+
+:global(.tv-mode) .brand {
+  font-size: 26px;
+}
+
+:global(.tv-mode) .brand-mark {
+  width: 36px;
+  height: 36px;
+}
+
+:global(.tv-mode) .nav-pill {
+  min-height: 46px;
+  padding: var(--space-11) var(--space-21);
+  font-size: 18px;
+}
+
+:global(.tv-mode) .tune-button {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+:global(.tv-mode) .nav-pill:focus {
+  outline-offset: 4px;
+}

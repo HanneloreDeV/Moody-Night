@@ -1,0 +1,24 @@
+.tv-body {
+  overflow-x: hidden;
+}
+
+.tv-mode {
+  min-height: 100vh;
+}
+
+.tv-mode .shell {
+  --shell-pad: var(--space-56);
+  max-width: none;
+  padding: 0 var(--shell-pad) var(--space-40);
+}
+
+.tv-mode .site-footer {
+  display: none;
+}
+
+.tv-mode button:focus,
+.tv-mode a:focus {
+  outline: 4px solid var(--white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px rgba(var(--mint-rgb), 0.36), 0 16px 34px rgba(var(--deep-rgb), 0.45);
+}

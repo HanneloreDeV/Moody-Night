@@ -1,0 +1,127 @@
+.profile-card {
+  width: min(100%, 640px);
+}
+
+.panel-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-24) var(--space-30) var(--space-18);
+  border-bottom: 1px solid rgba(var(--white-rgb), 0.08);
+}
+
+.panel-head h2 {
+  margin: var(--space-10) 0 0;
+  font: 600 26px/1.15 var(--font-display);
+}
+
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(var(--white-rgb), 0.14);
+  border-radius: 50%;
+  background: rgba(var(--white-rgb), 0.09);
+  color: var(--white);
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.icon-button:hover {
+  background: rgba(var(--white-rgb), 0.18);
+  transform: translateY(-1px);
+}
+
+.panel-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-22) var(--space-30) var(--space-26);
+  overflow-y: auto;
+}
+
+.unsaved-note {
+  color: rgba(var(--white-rgb), 0.52);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.learned-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  width: 100%;
+  margin-bottom: var(--space-10);
+}
+
+.learned-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-9) var(--space-14);
+  border-radius: 8px;
+  background: rgba(var(--white-rgb), 0.07);
+}
+
+.learned-subhead {
+  display: block;
+  margin: var(--space-4) 0 var(--space-8);
+  color: rgba(var(--white-rgb), 0.72);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.learned-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--sun), var(--peach));
+  color: var(--ink);
+  font: 800 12px/1 var(--font-body);
+}
+
+.learned-name {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.learned-count {
+  margin-left: auto;
+  color: rgba(var(--white-rgb), 0.6);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  color: var(--danger-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 620px) {
+  .panel-head {
+    padding: var(--space-20) var(--space-18) var(--space-14);
+  }
+
+  .panel-head h2 {
+    font-size: 21px;
+  }
+
+  .panel-scroll {
+    gap: var(--space-20);
+    padding: var(--space-18) var(--space-18) var(--space-22);
+  }
+}

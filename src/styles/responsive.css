@@ -1,0 +1,18 @@
+@media (max-width: 900px) {
+  .site-footer {
+    margin-top: var(--space-34);
+  }
+}
+
+@media (max-width: 620px) {
+  .shell {
+    --shell-pad: 16px;
+    padding: 0 var(--shell-pad) var(--space-48);
+  }
+
+  .eyebrow {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-10);
+    font-size: 11.5px;
+  }
+}

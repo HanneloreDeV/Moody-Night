@@ -1,0 +1,103 @@
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 48px;
+  padding: var(--space-13) var(--space-23);
+  border: 0;
+  border-radius: 99px;
+  color: var(--white);
+  font: 800 16.5px/1.1 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn svg {
+  flex: none;
+}
+
+.btn-primary {
+  color: var(--ink);
+  background: linear-gradient(150deg, var(--sun), var(--peach));
+  box-shadow: 0 12px 30px rgba(var(--peach-rgb), 0.28), inset 0 1px 0 rgba(var(--white-rgb), 0.5);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.05) saturate(1.05);
+  box-shadow: 0 16px 36px rgba(var(--peach-rgb), 0.4), inset 0 1px 0 rgba(var(--white-rgb), 0.5);
+}
+
+.btn-glass {
+  border: 1px solid rgba(var(--white-rgb), 0.11);
+  background: rgba(var(--white-rgb), 0.13);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.btn-glass:hover {
+  background: rgba(var(--white-rgb), 0.21);
+}
+
+.btn-glass-dark {
+  border: 1px solid rgba(var(--white-rgb), 0.14);
+  background: rgba(var(--white-rgb), 0.08);
+}
+
+.btn-glass-dark:hover {
+  background: rgba(var(--white-rgb), 0.15);
+}
+
+.btn-small {
+  min-height: 40px;
+  padding: var(--space-10) var(--space-17);
+  font-size: 14.5px;
+}
+
+.btn-danger-ghost {
+  border: 1px solid rgba(var(--danger-rgb), 0.38);
+  background: rgba(var(--danger-rgb), 0.1);
+  color: var(--danger-text);
+}
+
+.btn-danger-ghost:hover {
+  background: rgba(var(--danger-rgb), 0.18);
+}
+
+.btn-danger {
+  color: var(--danger-ink);
+  background: linear-gradient(150deg, var(--series-from), var(--danger));
+  box-shadow: 0 10px 24px rgba(var(--danger-rgb), 0.22);
+}
+
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+
+
+@media (max-width: 620px) {
+  .btn {
+    min-height: 44px;
+    padding: var(--space-11) var(--space-18);
+    font-size: 15.5px;
+  }
+}
