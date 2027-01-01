@@ -7,9 +7,9 @@
 }
 
 .tv-mode .shell {
-  --shell-pad: var(--space-56);
+  --shell-pad: var(--spacing-6xl);
   max-width: none;
-  padding: 0 var(--shell-pad) var(--space-40);
+  padding: 0 var(--shell-pad) var(--spacing-4xl);
 }
 
 .tv-mode .site-footer {

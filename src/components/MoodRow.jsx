@@ -70,14 +70,7 @@ export function CardPreview({ meta }) {
     <aside className={styles['card-preview']} aria-hidden="true">
       <b className={styles['card-preview-name']}>{meta.name}</b>
       <span className={styles['card-preview-meta']}>
-        <TypeIcon type={meta.type} width="14" height="14" className={cx(styles['card-preview-type'], styles[`card-preview-type-${typeKind(meta.type)}`])} />{' '}
         {titleFacts(meta).join(' · ')}
-        {meta.rating ? (
-          <>
-            {' · '}
-            <span className={styles['meta-rating']}><StarIcon width="13" height="13" /> {ratingText(meta)}</span>
-          </>
-        ) : null}
       </span>
       {genres && <span className={styles['card-preview-genres']}>{genres}</span>}
       {meta.description && <p className={styles['card-preview-desc']}>{meta.description}</p>}

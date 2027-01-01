@@ -1,10 +1,26 @@
-/* Flat grid for Movies and Series. */
+.saved-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3xl);
+  margin-top: var(--spacing-xl);
+}
+
+.saved-section {
+  min-width: 0;
+}
+
+.saved-heading {
+  margin: 0 0 var(--spacing-md);
+  font: 600 20px/1.25 var(--font-display);
+  letter-spacing: -0.005em;
+}
+
 .browse-results {
-  margin-top: var(--space-6);
+  margin-top: var(--spacing-sm);
 }
 
 .browse-count {
-  margin: 0 0 var(--space-12);
+  margin: 0 0 var(--spacing-md);
   color: rgba(var(--white-rgb), 0.66);
   font-size: 14px;
   font-weight: 700;
@@ -13,7 +29,7 @@
 .browse-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-16);
+  gap: var(--spacing-lg);
 }
 
 .browse-item {
@@ -30,8 +46,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-9);
-  margin-top: var(--space-28);
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-3xl);
 }
 
 .browse-more span {

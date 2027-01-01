@@ -5,9 +5,9 @@
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: var(--space-14);
+  gap: var(--spacing-lg);
   max-width: min(92vw, 680px);
-  padding: var(--space-12) var(--space-14) var(--space-12) var(--space-20);
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-md) var(--spacing-xl);
   border: 1px solid rgba(var(--white-rgb), 0.16);
   border-radius: 10px;
   background: rgba(var(--toast-rgb), 0.95);
@@ -29,7 +29,7 @@
 .toast-action {
   flex: none;
   min-height: 36px;
-  padding: var(--space-8) var(--space-14);
+  padding: var(--spacing-sm) var(--spacing-lg);
   border: 0;
   border-radius: 99px;
   background: linear-gradient(150deg, var(--sun), var(--peach));
@@ -67,9 +67,9 @@
     right: 12px;
     bottom: 12px;
     left: 12px;
-    gap: var(--space-10);
+    gap: var(--spacing-md);
     max-width: none;
-    padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+    padding: var(--spacing-md) var(--spacing-md) var(--spacing-md) var(--spacing-lg);
     font-size: 14px;
     transform: none;
   }

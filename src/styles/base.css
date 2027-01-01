@@ -1,5 +1,4 @@
 :root {
-  /* Core palette */
   --ink: #04222b;
   --cream: #e8fff9;
   --sun: #9ff9e8;
@@ -10,7 +9,6 @@
   --white: #fff;
   --black: #000;
 
-  /* Night backgrounds */
   --night: #040b14;
   --night-deep: #030a12;
   --night-2: #06131f;
@@ -47,7 +45,6 @@
   --aurora-cobalt-rgb: 22, 96, 226;
   --aurora-turquoise-rgb: 0, 208, 190;
 
-  /* Accent colors */
   --mint-glow: #d8fff5;
   --mint-glow-strong: #57e6cf;
   --mint-aqua: #3fe0c0;
@@ -64,7 +61,6 @@
   --logo-top: #f4fff8;
   --logo-bottom: #b8f5e6;
 
-  /* Movie and series badges */
   --movie-from: #9fdcff;
   --movie-to: #6f9bff;
   --movie-ink: #0d2140;
@@ -73,12 +69,14 @@
   --series-to: #b28cff;
   --series-ink: #2b1330;
 
-  /* Danger */
+  --star-from: #ffe9a3;
+  --star-to: #ffc247;
+  --star-ink: #35250a;
+
   --danger: #ff8f8f;
   --danger-ink: #3a1030;
   --danger-text: #ffd1d1;
 
-  /* Mood gradients */
   --mood-laugh-a: #ffe29a;
   --mood-laugh-b: #ffab76;
   --mood-cosy-a: #ffb3d1;
@@ -96,53 +94,30 @@
   --mood-escape-a: #ffab76;
   --mood-escape-b: #ffd6a5;
 
-  /* Fallback poster gradients */
   --fallback-blue-to: #2d3a8c;
   --fallback-gold-to: #d9578a;
   --fallback-mint-to: #2f7f8f;
   --fallback-lilac-to: #41286f;
   --fallback-peach-to: #8a3f86;
 
-  /* Glass and text */
   --glass: rgba(var(--white-rgb), 0.12);
   --glass-line: rgba(var(--white-rgb), 0.15);
   --muted: rgba(var(--white-rgb), 0.66);
 
-  /* Spacing scale */
-  --space-1: 1px;
-  --space-2: 2px;
-  --space-3: 3px;
-  --space-4: 4px;
-  --space-5: 5px;
-  --space-6: 6px;
-  --space-7: 7px;
-  --space-8: 8px;
-  --space-9: 9px;
-  --space-10: 10px;
-  --space-11: 11px;
-  --space-12: 12px;
-  --space-13: 13px;
-  --space-14: 14px;
-  --space-15: 15px;
-  --space-16: 16px;
-  --space-17: 17px;
-  --space-18: 18px;
-  --space-19: 19px;
-  --space-20: 20px;
-  --space-21: 21px;
-  --space-22: 22px;
-  --space-23: 23px;
-  --space-24: 24px;
-  --space-26: 26px;
-  --space-28: 28px;
-  --space-30: 30px;
-  --space-34: 34px;
-  --space-38: 38px;
-  --space-40: 40px;
-  --space-44: 44px;
-  --space-48: 48px;
-  --space-56: 56px;
-  --space-60: 60px;
+  --spacing-2xs: 2px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+  --spacing-4xl: 40px;
+  --spacing-5xl: 48px;
+  --spacing-6xl: 64px;
+
+
+
 
   --font-display: 'Unbounded', 'Trebuchet MS', sans-serif;
   --font-brand: 'Unbounded', 'Trebuchet MS', sans-serif;
@@ -214,7 +189,7 @@ p {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: calc(var(--space-1) * -1);
+  margin: calc(var(--spacing-2xs) * -1);
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -248,16 +223,16 @@ p {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0 var(--shell-pad) var(--space-60);
+  padding: 0 var(--shell-pad) var(--spacing-6xl);
 }
 
 .site-footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-8) var(--space-24);
-  margin-top: var(--space-44);
-  padding-top: var(--space-20);
+  gap: var(--spacing-sm) var(--spacing-2xl);
+  margin-top: var(--spacing-5xl);
+  padding-top: var(--spacing-xl);
   border-top: 1px solid rgba(var(--white-rgb), 0.09);
   color: rgba(var(--white-rgb), 0.46);
   font-size: 13px;
@@ -267,8 +242,8 @@ p {
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-6) var(--space-11);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid rgba(var(--white-rgb), 0.13);
   border-radius: 8px;
   background: rgba(var(--card-rgb), 0.34);
@@ -290,7 +265,7 @@ p {
 
 .tv-hint {
   display: none;
-  margin: var(--space-16) 0 0;
+  margin: var(--spacing-lg) 0 0;
   color: rgba(var(--white-rgb), 0.5);
   font-size: 13px;
   font-weight: 700;

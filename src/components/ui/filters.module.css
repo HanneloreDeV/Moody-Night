@@ -1,15 +1,15 @@
 .together-filters {
   display: flex;
   flex-direction: column;
-  gap: var(--space-10);
-  margin-bottom: var(--space-26);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-2xl);
 }
 
 .browse-filters {
   position: relative;
   z-index: 4;
-  margin: var(--space-4) 0 var(--space-10);
-  padding: var(--space-14) var(--space-18) var(--space-16);
+  margin: var(--spacing-xs) 0 var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-xl) var(--spacing-lg);
   border: 1px solid rgba(var(--white-rgb), 0.09);
   border-radius: 10px;
   background: rgba(var(--white-rgb), 0.07);
@@ -20,7 +20,7 @@
 .filter-line {
   display: flex;
   align-items: center;
-  gap: var(--space-14);
+  gap: var(--spacing-lg);
 }
 
 .filter-label {
@@ -33,7 +33,7 @@
 .chip-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--spacing-sm);
 }
 
 
@@ -41,7 +41,7 @@
   .filter-line {
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-8);
+    gap: var(--spacing-sm);
   }
 
   .filter-label {
@@ -51,12 +51,12 @@
 
 @media (max-width: 620px) {
   .together-filters {
-    gap: var(--space-12);
-    margin-bottom: var(--space-22);
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-2xl);
   }
 
   .browse-filters {
-    margin-bottom: var(--space-8);
-    padding: var(--space-12) var(--space-14) var(--space-14);
+    margin-bottom: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
   }
 }

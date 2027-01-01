@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-24);
+  padding: var(--spacing-2xl);
   overflow-y: auto;
   background: rgba(var(--deep-rgb), 0.74);
   backdrop-filter: blur(10px);
@@ -42,7 +42,7 @@
 @media (max-width: 620px) {
   .backdrop {
     align-items: flex-end;
-    padding: var(--space-12);
+    padding: var(--spacing-md);
   }
 
   .card {

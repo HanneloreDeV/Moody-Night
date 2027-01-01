@@ -1,16 +1,25 @@
-/* Type symbol and meaning. Movies are blue, series are pink-lilac. */
+:global(:root) {
+  --radius-badge: 9px;
+  --badge-glass: linear-gradient(180deg, rgba(var(--white-rgb), 0.42) 0%, rgba(var(--white-rgb), 0.14) 34%, rgba(var(--white-rgb), 0) 50%);
+  --badge-glass-line: rgba(var(--white-rgb), 0.42);
+  --badge-glass-shadow: inset 0 1px 0 rgba(var(--white-rgb), 0.45), 0 4px 14px rgba(var(--violet-rgb), 0.26);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-7);
-  padding: var(--space-8) var(--space-15) var(--space-8) var(--space-12);
-  border-radius: 999px;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--badge-glass-line);
+  border-radius: var(--radius-badge);
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
   text-shadow: none;
-  box-shadow: 0 4px 14px rgba(var(--violet-rgb), 0.28);
+  box-shadow: var(--badge-glass-shadow);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 
 .badge svg {
@@ -18,19 +27,19 @@
 }
 
 .badge-movie {
-  background: linear-gradient(150deg, var(--movie-from), var(--movie-to));
+  background: var(--badge-glass), linear-gradient(150deg, color-mix(in srgb, var(--movie-from) 78%, transparent), color-mix(in srgb, var(--movie-to) 78%, transparent));
   color: var(--movie-ink);
 }
 
 .badge-series {
-  background: linear-gradient(150deg, var(--series-from), var(--series-to));
+  background: var(--badge-glass), linear-gradient(150deg, color-mix(in srgb, var(--series-from) 78%, transparent), color-mix(in srgb, var(--series-to) 78%, transparent));
   color: var(--series-ink);
 }
 
 
 @media (max-width: 620px) {
   .badge {
-    padding: var(--space-6) var(--space-12) var(--space-6) var(--space-10);
+    padding: var(--spacing-sm) var(--spacing-md) var(--spacing-sm) var(--spacing-md);
     font-size: 13.5px;
   }
 }
