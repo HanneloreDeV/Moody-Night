@@ -325,6 +325,11 @@
   color: var(--series-ink);
 }
 
+.card-type-watched {
+  background: var(--badge-glass), linear-gradient(150deg, color-mix(in srgb, var(--green) 78%, transparent), color-mix(in srgb, var(--green-vivid) 78%, transparent));
+  color: var(--white);
+}
+
 .card-text {
   position: absolute;
   right: 14px;

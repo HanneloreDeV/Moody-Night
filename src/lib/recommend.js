@@ -428,7 +428,15 @@ export function selectBrowseTitles(titles, {
   ranked.sort((a, b) =>
     (active.length > 1 ? b.matchedCount - a.matchedCount : 0) ||
     compareTitleEntries(a, b, sort));
-  return ranked.map((entry) => entry.meta);
+  // Titles already watched (in the person's history) go last, in a stable
+  // order, so the browse grid leads with unseen titles.
+  const isWatched = (meta) => Boolean(profile?.opened?.[meta?.id]?.watched);
+  const unwatched = ranked.filter((entry) => !isWatched(entry.meta));
+  const watched = ranked.filter((entry) => isWatched(entry.meta));
+  return [...unwatched, ...watched].map((entry) => ({
+    ...entry.meta,
+    watched: isWatched(entry.meta),
+  }));
 }
 
 // Builds all mood rows. Ranked moods decide the row order; each row avoids

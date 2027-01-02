@@ -74,6 +74,7 @@ export default function SavedView({
                   onOpen={onOpen}
                   onPreview={onPreview}
                   onPreviewEnd={onPreviewEnd}
+                  watched={true}
                 />
               </div>
             ))}

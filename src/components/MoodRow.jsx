@@ -1,7 +1,7 @@
 import styles from './MoodRow.module.css';
 import { useState } from 'react';
 import { FaPlay } from 'react-icons/fa6';
-import { StarIcon, TypeIcon } from './Icons.jsx';
+import { CheckIcon, StarIcon, TypeIcon } from './Icons.jsx';
 import { typeKind } from './ui/Badge.jsx';
 import { cx } from '../lib/cx.js';
 import { fallbackGradient, largerPoster, lengthLine, ratingText, runtimeLabel, stremioUrl } from '../lib/format.js';
@@ -13,7 +13,8 @@ function titleFacts(meta) {
   return bits;
 }
 
-export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, onPreviewEnd, className = '' }) {
+export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, onPreviewEnd, className = '', watched }) {
+  const isWatched = watched ?? Boolean(meta?.watched);
   const [imageFailed, setImageFailed] = useState(false);
   const poster = largerPoster(meta.poster);
   const showImage = poster && !imageFailed;
@@ -58,9 +59,15 @@ export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, on
       {meta.rating ? (
         <span className={styles['card-rating']} aria-hidden="true"><StarIcon width="13" height="13" /> {ratingText(meta)}</span>
       ) : null}
-      <span className={cx(styles['card-type'], styles[`card-type-${typeKind(meta.type)}`])} aria-hidden="true">
-        <TypeIcon type={meta.type} width="14" height="14" />
-      </span>
+      {isWatched ? (
+        <span className={cx(styles['card-type'], styles['card-type-watched'])} aria-hidden="true" title="Already watched">
+          <CheckIcon width="14" height="14" />
+        </span>
+      ) : (
+        <span className={cx(styles['card-type'], styles[`card-type-${typeKind(meta.type)}`])} aria-hidden="true">
+          <TypeIcon type={meta.type} width="14" height="14" />
+        </span>
+      )}
 
       <span className={styles['card-text']}>
         <b>{meta.name}</b>
