@@ -214,7 +214,13 @@ public class MainActivity extends Activity {
         }
 
         private WebResourceResponse intercept(Uri uri) {
-            if (uri == null || !APP_HOST.equals(uri.getHost())) return null;
+            if (uri == null) return null;
+            String host = uri.getHost();
+            if (host == null || !host.equalsIgnoreCase(APP_HOST)) {
+                Log.w(TAG, "Host mismatch, skipping: " + uri);
+                return null;
+            }
+            Log.d(TAG, "Intercepting: " + uri);
             String path = uri.getPath();
             if (path == null || path.isEmpty() || "/".equals(path)) path = "/receiver.html";
             if (path != null && path.startsWith("/receiver")) path = "/receiver.html";
@@ -245,19 +251,17 @@ public class MainActivity extends Activity {
                         Toast.makeText(MainActivity.this, "Missing asset: " + missing, Toast.LENGTH_LONG).show();
                     }
                 });
-                // If a document request misses, fall back to the receiver page
-                // instead of returning a 404 that breaks the whole load.
-                if (path.endsWith(".html") || path.endsWith("/") || !path.contains(".")) {
-                    try {
-                        InputStream fallback = getAssets().open("www/receiver.html");
-                        ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                        byte[] c = new byte[8192];
-                        int r;
-                        while ((r = fallback.read(c)) != -1) buf.write(c, 0, r);
-                        fallback.close();
-                        return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(buf.toByteArray()));
-                    } catch (IOException ignored) {
-                    }
+                // Never return a 404 for the main document: fall back to the
+                // receiver page so the WebView does not fail the whole load.
+                try {
+                    InputStream fallback = getAssets().open("www/receiver.html");
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] c = new byte[8192];
+                    int r;
+                    while ((r = fallback.read(c)) != -1) buf.write(c, 0, r);
+                    fallback.close();
+                    return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(buf.toByteArray()));
+                } catch (IOException ignored) {
                 }
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
             }
