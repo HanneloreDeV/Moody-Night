@@ -11,6 +11,7 @@ export function defaultProfile(now = Date.now()) {
     favoriteGenres: [],
     hiddenMoods: [],
     moodCounts: {},
+    importedMoodCounts: {},
     opened: {},
     dismissed: {},
     likes: {},
@@ -54,6 +55,13 @@ export function sanitizeProfile(raw) {
   for (const [id, count] of Object.entries(plainObject(raw.moodCounts))) {
     if (MOOD_IDS.has(id) && Number.isFinite(Number(count)) && Number(count) > 0) {
       moodCounts[id] = Math.floor(Number(count));
+    }
+  }
+
+  const importedMoodCounts = {};
+  for (const [id, count] of Object.entries(plainObject(raw.importedMoodCounts))) {
+    if (MOOD_IDS.has(id) && Number.isFinite(Number(count)) && Number(count) > 0) {
+      importedMoodCounts[id] = Math.floor(Number(count));
     }
   }
 
@@ -112,6 +120,7 @@ export function sanitizeProfile(raw) {
     favoriteGenres: sanitizeGenres(raw.favoriteGenres || raw.favouriteGenres),
     hiddenMoods: sanitizeHiddenMoods(raw.hiddenMoods),
     moodCounts,
+    importedMoodCounts,
     opened,
     dismissed,
     likes,
@@ -206,6 +215,7 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
   const next = {
     ...profile,
     moodCounts: { ...profile.moodCounts },
+    importedMoodCounts: { ...(profile.importedMoodCounts || {}) },
     opened: { ...profile.opened },
     saved: {},
     updatedAt: now,
@@ -224,6 +234,7 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
     const count = Math.max(1, Math.floor(Number(entry.count) || 1));
     if (entry.moodId && MOOD_IDS.has(entry.moodId) && !previous?.imported) {
       next.moodCounts[entry.moodId] = (Number(next.moodCounts[entry.moodId]) || 0) + 1;
+      next.importedMoodCounts[entry.moodId] = (Number(next.importedMoodCounts[entry.moodId]) || 0) + 1;
     }
     next.opened[meta.id] = {
       count: Math.max(previous?.count || 0, count),
@@ -348,10 +359,37 @@ export function completeOnboarding(profile, genres, now = Date.now()) {
 }
 
 export function clearHistory(profile, now = Date.now()) {
+  const importedMoodCounts = { ...(profile.importedMoodCounts || {}) };
+  const importedOpened = {};
+  for (const [id, value] of Object.entries(profile.opened || {})) {
+    if (value?.imported) importedOpened[id] = value;
+  }
   return {
     ...profile,
-    moodCounts: {},
-    opened: {},
+    moodCounts: importedMoodCounts,
+    importedMoodCounts,
+    opened: importedOpened,
+    updatedAt: now,
+  };
+}
+
+export function removeStremioActivity(profile, now = Date.now()) {
+  const importedMoodCounts = profile.importedMoodCounts || {};
+  const moodCounts = { ...(profile.moodCounts || {}) };
+  for (const [id, count] of Object.entries(importedMoodCounts)) {
+    const next = Math.max(0, (Number(moodCounts[id]) || 0) - (Number(count) || 0));
+    if (next > 0) moodCounts[id] = next;
+    else delete moodCounts[id];
+  }
+  const opened = {};
+  for (const [id, value] of Object.entries(profile.opened || {})) {
+    if (!value?.imported) opened[id] = value;
+  }
+  return {
+    ...profile,
+    moodCounts,
+    importedMoodCounts: {},
+    opened,
     updatedAt: now,
   };
 }

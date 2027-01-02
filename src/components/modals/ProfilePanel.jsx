@@ -27,6 +27,7 @@ export default function ProfilePanel({
   const full = selected.length >= MAX_FAVOURITE_GENRES;
   const learned = rankMoods(profile, hour).filter((mood) => mood.usage > 0);
   const openedCount = Object.keys(profile.opened).length;
+  const clearableOpenedCount = Object.values(profile.opened || {}).filter((value) => !value?.imported).length;
   const hiddenTitles = Object.entries(profile.dismissed)
     .map(([id, value]) => ({ id, name: value.name || id, at: value.at || 0 }))
     .sort((a, b) => b.at - a.at);
@@ -126,7 +127,7 @@ export default function ProfilePanel({
                 variant="danger-ghost"
                 size="small"
                 onClick={() => setConfirmClear(true)}
-                disabled={!openedCount && !hiddenCount && !learned.length}
+                disabled={!clearableOpenedCount}
               >
                 Clear history
               </Button>

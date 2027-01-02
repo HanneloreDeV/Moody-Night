@@ -16,6 +16,7 @@ import {
 import {
   importStremioActivity,
   importStremioLikes,
+  removeStremioActivity,
   mergeTitleState,
   setLikeStatus,
   setSavedStatus,
@@ -220,11 +221,12 @@ export function useStremio({ setProfile, catalogRef, showToast }) {
   }, [stremio, setProfile, showToast, queueMutation]);
 
   const signOutStremio = useCallback(() => {
+    setProfile((previous) => removeStremioActivity(previous));
     clearStremioSession();
     setStremio(null);
     setStremioError('');
     showToast('Signed out of Stremio on this device.');
-  }, [showToast]);
+  }, [setProfile, showToast]);
 
   useEffect(() => {
     const saved = loadStremioSession();
