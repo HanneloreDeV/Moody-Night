@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setLoadsImagesAutomatically(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        try { settings.setSafeBrowsingEnabled(false); } catch (Throwable ignored) { }
 
         webView.addJavascriptInterface(new TvBridge(), "MoodyTV");
         webView.setWebViewClient(new AssetClient());
@@ -279,7 +281,10 @@ public class MainActivity extends Activity {
             if (data != null) {
                 String mime = mimeFor(path);
                 if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
-                return new WebResourceResponse(mime, charsetFor(path), new ByteArrayInputStream(data));
+                Map<String, String> headers = new java.util.HashMap<>();
+                headers.put("Content-Type", mime + (charsetFor(path) != null ? "; charset=" + charsetFor(path) : ""));
+                headers.put("Content-Length", String.valueOf(data.length));
+                return new WebResourceResponse(mime, charsetFor(path), 200, "OK", headers, new ByteArrayInputStream(data));
             }
             Log.w(TAG, "Asset not in cache: " + assetKey);
             // Show the failing path on screen so it can be reported.
@@ -293,7 +298,10 @@ public class MainActivity extends Activity {
             // Fall back to the receiver page so the load does not fail.
             byte[] fallbackData = assetCache.get("www/receiver.html");
             if (fallbackData != null) {
-                return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(fallbackData));
+                Map<String, String> fbHeaders = new java.util.HashMap<>();
+                fbHeaders.put("Content-Type", "text/html; charset=utf-8");
+                fbHeaders.put("Content-Length", String.valueOf(fallbackData.length));
+                return new WebResourceResponse("text/html", "utf-8", 200, "OK", fbHeaders, new ByteArrayInputStream(fallbackData));
             }
             return null;
         }
