@@ -130,11 +130,11 @@ export function scoreTitleForMood(meta, mood, profile, maxPopularity, salt, like
     2.3 * ratingNorm(meta.rating) +
     1.2 * pop +
     0.5 * (1 - pop) +
-    2.2 * favouriteFit(meta, favs) +
-    1.4 * likedFit(meta, likedWeights) +
+    2.8 * favouriteFit(meta, favs) +
+    1.8 * likedFit(meta, likedWeights) +
     1.0 * moodFit(meta, mood) +
     0.9 * jitter(meta.id, salt) -
-    (isOpened(profile, meta) ? 0.8 : 0);
+    (isOpened(profile, meta) ? 1.2 : 0);
   return score;
 }
 
@@ -144,8 +144,8 @@ function featuredBaseScore(meta, mood, profile, maxPopularity, likedWeights = {}
     2.8 * ratingNorm(meta.rating) +
     1.3 * pop +
     0.4 * (1 - pop) +
-    2.0 * favouriteFit(meta, favouriteGenresOf(profile)) +
-    1.2 * likedFit(meta, likedWeights) +
+    2.4 * favouriteFit(meta, favouriteGenresOf(profile)) +
+    1.5 * likedFit(meta, likedWeights) +
     1.0 * moodFit(meta, mood)
   );
 }
@@ -645,6 +645,8 @@ export function buildTogetherPicks(titles, {
   const avoidSet = new Set(
     (avoid || []).map((genre) => AVOID_GENRES.find((entry) => entry.id === genre || entry.label === genre)?.id || genre),
   );
+  const favs = favouriteGenresOf(profile);
+  const likedWeights = likedGenreWeights(profile, titles);
 
   return titles
     .filter((meta) => {
@@ -660,7 +662,12 @@ export function buildTogetherPicks(titles, {
       const youMatch = coreMatch(meta, you);
       const themMatch = coreMatch(meta, them);
       const matchCount = Number(youMatch) + Number(themMatch);
-      const score = 0.55 * ratingNorm(meta.rating) + 0.45 * popularityNorm(meta.popularity, maxPop);
+      const score =
+        0.55 * ratingNorm(meta.rating) +
+        0.45 * popularityNorm(meta.popularity, maxPop) +
+        1.0 * favouriteFit(meta, favs) +
+        0.8 * likedFit(meta, likedWeights) -
+        (isOpened(profile, meta) ? 0.6 : 0);
       return { ...meta, youMatch, themMatch, matchCount, togetherScore: score };
     })
     .sort((a, b) => {

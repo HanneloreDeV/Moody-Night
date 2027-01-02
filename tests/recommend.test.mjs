@@ -193,7 +193,7 @@ test('Watch together shows only both-mood matches, rated by rating and popularit
   assert.equal(picks.some((pick) => pick.id === 'tt1000003'), false, 'titles matching only one mood are left out');
 });
 
-test('Watch together ignores personal history and uses no profile', () => {
+test('Watch together uses personal history and preferences when provided', () => {
   assert.equal(buildTogetherPicks.length, 1, 'the options object is the only input after titles');
   const first = buildTogetherPicks(synthetic, { type: 'movie', youMood: 'cosy', themMood: 'thrills' });
   const second = buildTogetherPicks(synthetic, {
@@ -202,7 +202,7 @@ test('Watch together ignores personal history and uses no profile', () => {
     themMood: 'thrills',
     profile: baseProfile({ moodCounts: { cosy: 99 }, favoriteGenres: ['Horror'], opened: { tt1000002: { count: 5 } } }),
   });
-  assert.deepEqual(second.map((pick) => pick.id), first.map((pick) => pick.id));
+  assert.notDeepEqual(second.map((pick) => pick.id), first.map((pick) => pick.id), 'profile should change the recommended order');
 });
 
 test('Watch together filters by type, length and Not tonight genres', () => {
