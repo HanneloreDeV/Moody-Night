@@ -4,7 +4,6 @@ import {
   FaCheck,
   FaChromecast,
   FaFilm,
-  FaInfo,
   FaLock,
   FaRegBookmark,
   FaRegThumbsDown,
@@ -14,6 +13,7 @@ import {
   FaTv,
   FaXmark,
 } from 'react-icons/fa6';
+import { LuInfo } from 'react-icons/lu';
 
 // Thin wrapper around react-icons so existing width/height props keep working.
 // react-icons takes a single `size` prop instead of separate width and height.
@@ -31,7 +31,7 @@ function icon(Base) {
 }
 
 export const ExternalIcon = icon(FaArrowUpRightFromSquare);
-export const InfoIcon = icon(FaInfo);
+export const InfoIcon = icon(LuInfo);
 export const ThumbsDownIcon = icon(FaRegThumbsDown);
 export const SlidersIcon = icon(FaSliders);
 export const StarIcon = icon(FaStar);
