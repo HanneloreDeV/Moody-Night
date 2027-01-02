@@ -345,6 +345,23 @@ export function selectSavedTitles(catalog, saved, { limit = 200 } = {}) {
     });
 }
 
+export function selectLikedTitles(catalog, likes, { limit = 200 } = {}) {
+  const byId = new Map((Array.isArray(catalog) ? catalog : []).map((meta) => [meta.id, meta]));
+  return Object.entries(likes || {})
+    .filter(([, value]) => value?.status === 'liked' || value?.status === 'loved')
+    .slice(0, limit)
+    .map(([id, value]) => {
+      const base = byId.get(id) || {
+        id,
+        name: value?.name || id,
+        type: value?.type === 'series' ? 'series' : 'movie',
+        genres: [],
+      };
+      const poster = base.poster || value?.poster || (/^tt\d+$/.test(id) ? `https://images.metahub.space/poster/medium/${id}/img` : '');
+      return { ...base, poster };
+    });
+}
+
 // Titles the person has already watched, for a "Watch again" row. Only titles
 // that are both saved and watched are shown, so watched titles that are not in
 // the saved library stay out of this row.
