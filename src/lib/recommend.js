@@ -428,12 +428,14 @@ export function selectBrowseTitles(titles, {
   ranked.sort((a, b) =>
     (active.length > 1 ? b.matchedCount - a.matchedCount : 0) ||
     compareTitleEntries(a, b, sort));
-  // Titles already watched (in the person's history) go last, in a stable
-  // order, so the browse grid leads with unseen titles.
+  // Saved titles that match the filters come first, then unseen titles, and
+  // already-watched titles go last.
   const isWatched = (meta) => Boolean(profile?.opened?.[meta?.id]?.watched);
-  const unwatched = ranked.filter((entry) => !isWatched(entry.meta));
-  const watched = ranked.filter((entry) => isWatched(entry.meta));
-  return [...unwatched, ...watched].map((entry) => ({
+  const isSaved = (meta) => Boolean(profile?.saved?.[meta?.id]);
+  const saved = ranked.filter((entry) => isSaved(entry.meta));
+  const unwatched = ranked.filter((entry) => !isSaved(entry.meta) && !isWatched(entry.meta));
+  const watched = ranked.filter((entry) => !isSaved(entry.meta) && isWatched(entry.meta));
+  return [...saved, ...unwatched, ...watched].map((entry) => ({
     ...entry.meta,
     watched: isWatched(entry.meta),
   }));
