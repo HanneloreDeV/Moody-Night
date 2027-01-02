@@ -74,12 +74,18 @@ export function sanitizeProfile(raw) {
       lastOpenedAt: Number(value.lastOpenedAt) || Date.now(),
       name: typeof value.name === 'string' ? value.name : '',
       type: value.type === 'series' ? 'series' : 'movie',
+      moodId: typeof value.moodId === 'string' && MOOD_IDS.has(value.moodId) ? value.moodId : undefined,
       imported: Boolean(value.imported),
       watched: Boolean(value.watched),
       progress: Math.min(100, Math.max(0, Math.floor(Number(value.progress) || 0))),
       poster: typeof value.poster === 'string' ? value.poster : '',
       lastWatchedAt: Number(value.lastWatchedAt) || 0,
     };
+  }
+
+  const hasImportedOpened = Object.values(opened).some((value) => value?.imported);
+  if (hasImportedOpened) {
+    Object.keys(moodCounts).forEach((key) => delete moodCounts[key]);
   }
 
   const dismissed = {};
@@ -168,6 +174,7 @@ export function recordOpen(profile, meta, moodId, now = Date.now()) {
     lastOpenedAt: now,
     name: meta.name,
     type: meta.type,
+    moodId: moodId || previous?.moodId,
     imported: previous?.imported || false,
     watched: previous?.watched || false,
     progress: previous?.progress || 0,
@@ -215,7 +222,7 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
   const next = {
     ...profile,
     moodCounts: { ...profile.moodCounts },
-    importedMoodCounts: { ...(profile.importedMoodCounts || {}) },
+    importedMoodCounts: {},
     opened: { ...profile.opened },
     saved: {},
     updatedAt: now,
@@ -232,10 +239,6 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
     }
     const previous = next.opened[meta.id];
     const count = Math.max(1, Math.floor(Number(entry.count) || 1));
-    if (entry.moodId && MOOD_IDS.has(entry.moodId) && !previous?.imported) {
-      next.moodCounts[entry.moodId] = (Number(next.moodCounts[entry.moodId]) || 0) + 1;
-      next.importedMoodCounts[entry.moodId] = (Number(next.importedMoodCounts[entry.moodId]) || 0) + 1;
-    }
     next.opened[meta.id] = {
       count: Math.max(previous?.count || 0, count),
       firstOpenedAt: previous?.firstOpenedAt || now,
@@ -359,37 +362,28 @@ export function completeOnboarding(profile, genres, now = Date.now()) {
 }
 
 export function clearHistory(profile, now = Date.now()) {
-  const importedMoodCounts = { ...(profile.importedMoodCounts || {}) };
   const importedOpened = {};
   for (const [id, value] of Object.entries(profile.opened || {})) {
     if (value?.imported) importedOpened[id] = value;
   }
   return {
     ...profile,
-    moodCounts: importedMoodCounts,
-    importedMoodCounts,
+    moodCounts: {},
+    importedMoodCounts: {},
     opened: importedOpened,
     updatedAt: now,
   };
 }
 
 export function removeStremioActivity(profile, now = Date.now()) {
-  const importedMoodCounts = profile.importedMoodCounts || {};
-  const moodCounts = { ...(profile.moodCounts || {}) };
-  for (const [id, count] of Object.entries(importedMoodCounts)) {
-    const next = Math.max(0, (Number(moodCounts[id]) || 0) - (Number(count) || 0));
-    if (next > 0) moodCounts[id] = next;
-    else delete moodCounts[id];
-  }
   const opened = {};
   for (const [id, value] of Object.entries(profile.opened || {})) {
     if (!value?.imported) opened[id] = value;
   }
   return {
     ...profile,
-    moodCounts,
-    importedMoodCounts: {},
     opened,
+    importedMoodCounts: {},
     updatedAt: now,
   };
 }

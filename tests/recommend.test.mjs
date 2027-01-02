@@ -431,10 +431,9 @@ test('Stremio library items become local opens and the app link works', () => {
   profile = importStremioActivity(profile, entries, 5000);
   assert.equal(profile.opened.tt1000002.count, 2);
   assert.equal(profile.opened.tt1000002.imported, true);
-  assert.ok(profile.moodCounts.laugh >= 1);
-  const laughCount = profile.moodCounts.laugh;
+  assert.ok(!profile.moodCounts.laugh, 'Stremio imports must not affect local learned moods');
   profile = importStremioActivity(profile, entries, 6000);
-  assert.equal(profile.moodCounts.laugh, laughCount, 'a second sync must not count the same title again');
+  assert.ok(!profile.moodCounts.laugh, 'a second sync must not add learned moods');
 
   assert.equal(stremioAppUrl({ id: 'tt1000002', type: 'movie' }), 'stremio:///detail/movie/tt1000002');
   assert.equal(stremioAppUrl({ id: 'tt1000006', type: 'series' }), 'stremio:///detail/series/tt1000006');
