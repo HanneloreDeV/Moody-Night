@@ -22,6 +22,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MainActivity extends Activity {
     private static final String TAG = "MoodyNightTV";
@@ -37,6 +39,9 @@ public class MainActivity extends Activity {
             + " return window.__moodyBackHandled === true;"
             + " })()";
     private WebView webView;
+    // Assets are pre-loaded here on the main thread, because reading from the
+    // AssetManager on a background thread has failed on some TV WebViews.
+    private final Map<String, byte[]> assetCache = new ConcurrentHashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +72,8 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+
+        preloadAssets("www");
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(START_URL);
@@ -189,6 +196,32 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Stremio is not installed on this TV. Install Stremio for Android TV, then try again.", Toast.LENGTH_LONG).show();
     }
 
+    private void preloadAssets(String root) {
+        // First try to read it as a file.
+        try {
+            InputStream in = getAssets().open(root);
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] c = new byte[8192];
+            int r;
+            while ((r = in.read(c)) != -1) buf.write(c, 0, r);
+            in.close();
+            assetCache.put(root, buf.toByteArray());
+            return;
+        } catch (IOException notAFile) {
+            // Not a file: treat as a directory.
+        }
+        try {
+            String[] entries = getAssets().list(root);
+            if (entries == null) return;
+            for (String name : entries) {
+                String child = root.isEmpty() ? name : root + "/" + name;
+                preloadAssets(child);
+            }
+        } catch (IOException error) {
+            Log.w(TAG, "Could not list assets: " + root, error);
+        }
+    }
+
     private class AssetClient extends WebViewClient {
         // Serve bundled web assets. Override both the modern and the deprecated
         // entry points: some Android TV WebViews only call the deprecated one,
@@ -226,45 +259,43 @@ public class MainActivity extends Activity {
             if (path != null && path.startsWith("/receiver")) path = "/receiver.html";
             if (path.endsWith("/")) path = path + "index.html";
             if (path.contains("..")) return null;
-            try {
-                // Read the whole asset into memory first. Some Android TV WebViews
-                // fail (ERR_INVALID_RESPONSE) when streaming directly from the
-                // AssetManager on a background thread.
-                InputStream stream = getAssets().open("www" + path);
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                byte[] chunk = new byte[8192];
-                int read;
-                while ((read = stream.read(chunk)) != -1) {
-                    buffer.write(chunk, 0, read);
-                }
-                stream.close();
-                String mime = mimeFor(path);
-                if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
-                return new WebResourceResponse(mime, charsetFor(path), new ByteArrayInputStream(buffer.toByteArray()));
-            } catch (IOException error) {
-                Log.w(TAG, "Asset not found: " + path, error);
-                // Show the failing path on screen so it can be reported.
-                final String missing = path;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        Toast.makeText(MainActivity.this, "Missing asset: " + missing, Toast.LENGTH_LONG).show();
-                    }
-                });
-                // Never return a 404 for the main document: fall back to the
-                // receiver page so the WebView does not fail the whole load.
+            String assetKey = "www" + path;
+            byte[] data = assetCache.get(assetKey);
+            if (data == null) {
+                // Cache miss: try reading directly from the AssetManager.
                 try {
-                    InputStream fallback = getAssets().open("www/receiver.html");
+                    InputStream in = getAssets().open(assetKey);
                     ByteArrayOutputStream buf = new ByteArrayOutputStream();
                     byte[] c = new byte[8192];
                     int r;
-                    while ((r = fallback.read(c)) != -1) buf.write(c, 0, r);
-                    fallback.close();
-                    return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(buf.toByteArray()));
+                    while ((r = in.read(c)) != -1) buf.write(c, 0, r);
+                    in.close();
+                    data = buf.toByteArray();
+                    assetCache.put(assetKey, data);
                 } catch (IOException ignored) {
+                    data = null;
                 }
-                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
             }
+            if (data != null) {
+                String mime = mimeFor(path);
+                if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
+                return new WebResourceResponse(mime, charsetFor(path), new ByteArrayInputStream(data));
+            }
+            Log.w(TAG, "Asset not in cache: " + assetKey);
+            // Show the failing path on screen so it can be reported.
+            final String missing = path;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(MainActivity.this, "Missing asset: " + missing, Toast.LENGTH_LONG).show();
+                }
+            });
+            // Fall back to the receiver page so the load does not fail.
+            byte[] fallbackData = assetCache.get("www/receiver.html");
+            if (fallbackData != null) {
+                return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(fallbackData));
+            }
+            return null;
         }
 
         @Override
