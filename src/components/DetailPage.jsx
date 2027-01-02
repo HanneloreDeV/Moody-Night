@@ -268,6 +268,7 @@ export default function DetailPage({
         )}
       </section>
 
+      {tmdbEnabled && reviews?.error !== 'TMDB API key is not valid.' && (
       <section className={styles['detail-section']} aria-labelledby="detail-reviews-title">
         <h2 id="detail-reviews-title">Reviews</h2>
         {reviews?.reviews?.length > 0 ? (
@@ -302,6 +303,7 @@ export default function DetailPage({
           {tmdbHref && <a href={tmdbHref} target="_blank" rel="noopener noreferrer">TMDB reviews</a>}
         </div>
       </section>
+      )}
     </main>
   );
 }
