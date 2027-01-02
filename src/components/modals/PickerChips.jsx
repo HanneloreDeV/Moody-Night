@@ -2,7 +2,6 @@ import styles from './PickerChips.module.css';
 import { CheckIcon } from '../Icons.jsx';
 import { cx } from '../../lib/cx.js';
 
-// Grid of toggle chips used by the onboarding dialog and the tune panel.
 // `options` is a list of { id, label } objects.
 export default function PickerChips({
   label,

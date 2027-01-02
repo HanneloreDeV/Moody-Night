@@ -13,6 +13,8 @@ export function defaultProfile(now = Date.now()) {
     moodCounts: {},
     opened: {},
     dismissed: {},
+    likes: {},
+    saved: {},
     createdAt: now,
     updatedAt: now,
   };
@@ -65,6 +67,10 @@ export function sanitizeProfile(raw) {
       name: typeof value.name === 'string' ? value.name : '',
       type: value.type === 'series' ? 'series' : 'movie',
       imported: Boolean(value.imported),
+      watched: Boolean(value.watched),
+      progress: Math.min(100, Math.max(0, Math.floor(Number(value.progress) || 0))),
+      poster: typeof value.poster === 'string' ? value.poster : '',
+      lastWatchedAt: Number(value.lastWatchedAt) || 0,
     };
   }
 
@@ -78,6 +84,28 @@ export function sanitizeProfile(raw) {
     };
   }
 
+  const likes = {};
+  for (const [id, value] of Object.entries(plainObject(raw.likes))) {
+    if (!id.startsWith('tt') || !value || typeof value !== 'object') continue;
+    if (value.status !== 'liked' && value.status !== 'loved') continue;
+    likes[id] = {
+      status: value.status,
+      type: value.type === 'series' ? 'series' : 'movie',
+      name: typeof value.name === 'string' ? value.name : '',
+      poster: typeof value.poster === 'string' ? value.poster : '',
+    };
+  }
+
+  const saved = {};
+  for (const [id, value] of Object.entries(plainObject(raw.saved))) {
+    if (!id.startsWith('tt') || !value || typeof value !== 'object') continue;
+    saved[id] = {
+      type: value.type === 'series' ? 'series' : 'movie',
+      name: typeof value.name === 'string' ? value.name : '',
+      poster: typeof value.poster === 'string' ? value.poster : '',
+    };
+  }
+
   return {
     ...base,
     onboarded: Boolean(raw.onboarded),
@@ -86,6 +114,8 @@ export function sanitizeProfile(raw) {
     moodCounts,
     opened,
     dismissed,
+    likes,
+    saved,
     createdAt: Number(raw.createdAt) || base.createdAt,
     updatedAt: Number(raw.updatedAt) || base.updatedAt,
   };
@@ -130,6 +160,10 @@ export function recordOpen(profile, meta, moodId, now = Date.now()) {
     name: meta.name,
     type: meta.type,
     imported: previous?.imported || false,
+    watched: previous?.watched || false,
+    progress: previous?.progress || 0,
+    poster: meta.poster || previous?.poster || '',
+    lastWatchedAt: previous?.lastWatchedAt || 0,
   };
   return next;
 }
@@ -173,11 +207,19 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
     ...profile,
     moodCounts: { ...profile.moodCounts },
     opened: { ...profile.opened },
+    saved: {},
     updatedAt: now,
   };
   for (const entry of entries || []) {
     const meta = entry?.meta;
     if (!meta?.id || !String(meta.id).startsWith('tt')) continue;
+    if (entry.saved) {
+      next.saved[meta.id] = {
+        type: meta.type === 'series' ? 'series' : 'movie',
+        name: meta.name || '',
+        poster: meta.poster || '',
+      };
+    }
     const previous = next.opened[meta.id];
     const count = Math.max(1, Math.floor(Number(entry.count) || 1));
     if (entry.moodId && MOOD_IDS.has(entry.moodId) && !previous?.imported) {
@@ -190,9 +232,112 @@ export function importStremioActivity(profile, entries, now = Date.now()) {
       name: meta.name || previous?.name || '',
       type: meta.type === 'series' ? 'series' : 'movie',
       imported: true,
+      watched: Boolean(entry.seen),
+      progress: Math.min(100, Math.max(0, Math.floor(Number(entry.progress) || 0))),
+      poster: meta.poster || previous?.poster || '',
+      lastWatchedAt: Number(entry.lastWatchedAt) || previous?.lastWatchedAt || 0,
     };
   }
   return next;
+}
+
+export function importStremioLikes(profile, entries, now = Date.now()) {
+  const likes = {};
+  for (const entry of entries || []) {
+    const id = entry?.id;
+    if (typeof id !== 'string' || !id.startsWith('tt')) continue;
+    if (entry.status !== 'liked' && entry.status !== 'loved') continue;
+    likes[id] = {
+      status: entry.status,
+      type: entry.type === 'series' ? 'series' : 'movie',
+      name: typeof entry.name === 'string' ? entry.name : '',
+      poster: typeof entry.poster === 'string' ? entry.poster : '',
+    };
+  }
+  return { ...profile, likes, updatedAt: now };
+}
+
+export function setWatchedStatus(profile, meta, watched, now = Date.now()) {
+  const opened = { ...(profile.opened || {}) };
+  const previous = opened[meta.id];
+  opened[meta.id] = {
+    count: watched ? Math.max(1, previous?.count || 1) : 0,
+    firstOpenedAt: previous?.firstOpenedAt || now,
+    lastOpenedAt: previous?.lastOpenedAt || now,
+    name: meta.name || previous?.name || '',
+    type: meta.type === 'series' ? 'series' : 'movie',
+    imported: previous?.imported ?? true,
+    watched,
+    progress: 0,
+    poster: meta.poster || previous?.poster || '',
+    lastWatchedAt: watched ? now : previous?.lastWatchedAt || 0,
+  };
+  return { ...profile, opened, updatedAt: now };
+}
+
+export function mergeTitleState(profile, meta, state = {}, now = Date.now()) {
+  if (!meta?.id) return profile;
+  let next = profile;
+  if ('saved' in state) next = setSavedStatus(next, meta, Boolean(state.saved), now);
+  if ('likeStatus' in state) {
+    const status = state.likeStatus === 'liked' || state.likeStatus === 'loved' ? state.likeStatus : null;
+    next = setLikeStatus(next, meta, status, now);
+  }
+  if ('watched' in state) {
+    const previous = next.opened?.[meta.id];
+    const watched = Boolean(state.watched);
+    if (Boolean(previous?.watched) !== watched) {
+      next = {
+        ...next,
+        opened: {
+          ...(next.opened || {}),
+          [meta.id]: {
+            count: previous?.count ?? (watched ? 1 : 0),
+            firstOpenedAt: previous?.firstOpenedAt || now,
+            lastOpenedAt: previous?.lastOpenedAt || now,
+            name: meta.name || previous?.name || '',
+            type: meta.type === 'series' ? 'series' : 'movie',
+            imported: previous?.imported ?? true,
+            watched,
+            progress: watched ? 0 : (previous?.progress || 0),
+            poster: meta.poster || previous?.poster || '',
+            lastWatchedAt: previous?.lastWatchedAt || (watched ? now : 0),
+          },
+        },
+        updatedAt: now,
+      };
+    }
+  }
+  return next;
+}
+
+export function setSavedStatus(profile, meta, saved, now = Date.now()) {
+  const next = { ...(profile.saved || {}) };
+  if (saved) {
+    next[meta.id] = {
+      type: meta.type === 'series' ? 'series' : 'movie',
+      name: typeof meta.name === 'string' ? meta.name : '',
+      poster: typeof meta.poster === 'string' ? meta.poster : '',
+    };
+  } else {
+    delete next[meta.id];
+  }
+  return { ...profile, saved: next, updatedAt: now };
+}
+
+export function setLikeStatus(profile, meta, status, now = Date.now()) {
+  const likes = { ...(profile.likes || {}) };
+  if (status === 'liked' || status === 'loved') {
+    likes[meta.id] = {
+      status,
+      type: meta.type === 'series' ? 'series' : 'movie',
+      name: typeof meta.name === 'string' ? meta.name : '',
+      poster: typeof meta.poster === 'string' ? meta.poster : '',
+    };
+  } else {
+    delete likes[meta.id];
+  }
+  return { ...profile, likes, updatedAt: now };
 }
 
 export function completeOnboarding(profile, genres, now = Date.now()) {
@@ -207,6 +352,14 @@ export function clearHistory(profile, now = Date.now()) {
     ...profile,
     moodCounts: {},
     opened: {},
+    dismissed: {},
+    updatedAt: now,
+  };
+}
+
+export function clearDismissed(profile, now = Date.now()) {
+  return {
+    ...profile,
     dismissed: {},
     updatedAt: now,
   };

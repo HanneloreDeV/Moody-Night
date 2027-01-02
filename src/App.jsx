@@ -4,6 +4,7 @@ import Hero, { HeroBackdrop } from './components/Hero.jsx';
 import { CardPreview } from './components/MoodRow.jsx';
 import HomeRows from './components/HomeRows.jsx';
 import BrowseView from './components/BrowseView.jsx';
+import SavedView from './components/SavedView.jsx';
 import WatchTogether from './components/WatchTogether.jsx';
 import DetailPage from './components/DetailPage.jsx';
 import Toast from './components/Toast.jsx';
@@ -19,6 +20,7 @@ import { useCatalog } from './hooks/useCatalog.js';
 import { useProfile } from './hooks/useProfile.js';
 import { useStremio } from './hooks/useStremio.js';
 import { useNavigation } from './hooks/useNavigation.js';
+import { useDetailData } from './hooks/useDetailData.js';
 import { useNow } from './hooks/useNow.js';
 import { usePicks } from './hooks/usePicks.js';
 
@@ -36,13 +38,16 @@ export default function App({ mode = 'web' }) {
     completeOnboarding,
     setFavoriteGenres,
     clearHistory: clearProfileHistory,
+    clearDismissed: clearDismissedTitles,
     toggleHiddenMood,
   } = useProfile();
   const {
     view,
+    page,
     setView,
     navigate,
     detail,
+    detailTarget,
     openDetail,
     closeDetail,
     preview,
@@ -54,7 +59,7 @@ export default function App({ mode = 'web' }) {
   } = useNavigation({ isTv });
   const browse = useBrowseFilters(view);
   const { cast, castReceiverRef } = useCast({ isTv, view, setView, showToast });
-  const { stremio, stremioBusy, stremioError, syncStremio, signInStremio, signOutStremio } = useStremio({
+  const { stremio, stremioBusy, stremioError, syncStremio, signInStremio, signOutStremio, rateTitle, saveTitle, watchedTitle, refreshTitleState } = useStremio({
     setProfile,
     catalogRef,
     showToast,
@@ -73,12 +78,16 @@ export default function App({ mode = 'web' }) {
     typeFilter,
     isBrowse,
     featured,
+    continueWatching,
+    savedTitles,
+    savedFeatured,
     rows,
     browseTitles,
     visibleTitles,
     browseMoodFor,
     similarTitles,
     seenSimilarTitles,
+    watchedTitles,
   } = usePicks({ catalog, profile, view, browse, hour, pickDate, isTv, detail });
 
   const sendOpenToSender = useCallback((meta) => {
@@ -116,6 +125,8 @@ export default function App({ mode = 'web' }) {
     openDetail({ meta, mood: MOOD_BY_ID[moodId] || featuredMood });
   }, [hidePreview, openDetail, featuredMood]);
 
+  useDetailData({ detailTarget, detail, catalog, profile, featuredMood, openDetail, stremio, refreshTitleState });
+
   const dismissTitle = useCallback((meta) => {
     recordDismiss(meta);
     closeDetail();
@@ -146,13 +157,14 @@ export default function App({ mode = 'web' }) {
     showToast('History cleared on this device.');
   }, [clearProfileHistory, showToast]);
 
-  const hasHero = view !== 'together';
+  const featuredForView = page === 'saved' ? savedFeatured : featured;
+  const hasHero = page !== 'together' && (page !== 'saved' || Boolean(savedFeatured));
 
   return (
     <div className={`app${isTv ? ' tv-mode' : ''}`}>
       <div className="grain" aria-hidden="true" />
 
-      {hasHero && <HeroBackdrop featured={detail ? { meta: detail.meta } : featured} />}
+      {hasHero && <HeroBackdrop featured={detail ? { meta: detail.meta } : featuredForView} />}
 
       <div className="shell">
         <Header view={view} onNavigate={navigate} onTune={openProfile} cast={cast} />
@@ -167,25 +179,53 @@ export default function App({ mode = 'web' }) {
             onOpenCard={openCard}
             onPreview={showPreview}
             onPreviewEnd={hidePreview}
-            onDismiss={dismissTitle}
+            onDismiss={(meta) => {
+              if (profile.dismissed?.[meta.id]) {
+                undoDismiss(meta.id);
+                showToast({ message: `We'll show “${meta.name}” again.` });
+                return;
+              }
+              dismissTitle(meta);
+            }}
+            dismissedStatus={Boolean(profile.dismissed?.[detail.meta.id])}
             onPlay={playFromDetail}
+            likeStatus={profile.likes?.[detail.meta.id]?.status || null}
+            onRate={(status) => rateTitle(detail.meta, status, profile.likes?.[detail.meta.id]?.status || null)}
+            savedStatus={Boolean(profile.saved?.[detail.meta.id])}
+            onSave={(saved) => saveTitle(detail.meta, saved, Boolean(profile.saved?.[detail.meta.id]))}
+            watchedStatus={Boolean(profile.opened?.[detail.meta.id]?.watched)}
+            onWatched={(watched) => watchedTitle(detail.meta, watched, Boolean(profile.opened?.[detail.meta.id]?.watched))}
+            stremioConnected={Boolean(stremio)}
             isTv={isTv}
           />
         )}
 
-        {!detail && hasHero && (
+        {!detail && page !== 'detail' && page !== 'together' && (
           <main className="home-main">
-            <Hero
-              featured={featured}
-              mood={featuredMood}
-              onMore={openDetail}
-              onDismiss={dismissTitle}
-              onOpen={openTitle}
-              onTune={view === 'home' ? openProfile : undefined}
-              isTv={isTv}
-            />
+            {hasHero && (
+              <Hero
+                featured={featuredForView}
+                mood={featuredForView?.mood || featuredMood}
+                onMore={openDetail}
+                onDismiss={dismissTitle}
+                onOpen={openTitle}
+                onTune={page === 'rows' ? openProfile : undefined}
+                isTv={isTv}
+              />
+            )}
 
-            {isBrowse ? (
+            {page === 'saved' && (
+              <SavedView
+                titles={savedTitles}
+                watchedTitles={watchedTitles}
+                onOpen={openCard}
+                onPreview={showPreview}
+                onPreviewEnd={hidePreview}
+                onTune={openProfile}
+                stremioConnected={Boolean(stremio)}
+              />
+            )}
+            {page === 'browse' && (
               <BrowseView
                 type={typeFilter}
                 filters={browse}
@@ -196,9 +236,12 @@ export default function App({ mode = 'web' }) {
                 onPreview={showPreview}
                 onPreviewEnd={hidePreview}
               />
-            ) : (
+            )}
+            {page === 'rows' && (
               <HomeRows
                 rows={rows}
+                continueWatching={continueWatching}
+                savedTitles={savedTitles}
                 onOpen={openCard}
                 onPreview={showPreview}
                 onPreviewEnd={hidePreview}
@@ -208,9 +251,10 @@ export default function App({ mode = 'web' }) {
           </main>
         )}
 
-        {!detail && view === 'together' && (
+        {!detail && page === 'together' && (
           <WatchTogether
             titles={catalog}
+            profile={profile}
             initialMoodId={featuredMood.id}
             onOpen={openCard}
             onPreview={showPreview}
@@ -234,6 +278,7 @@ export default function App({ mode = 'web' }) {
           onClose={closeProfile}
           onSaveFavourites={saveFavourites}
           onClearHistory={clearLearning}
+          onClearDismissed={() => { clearDismissedTitles(); showToast('Not for me list cleared.'); }}
           hour={hour}
           onToggleHiddenMood={toggleHiddenMood}
           stremio={{

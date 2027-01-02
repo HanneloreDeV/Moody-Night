@@ -4,7 +4,6 @@ import panel from '../ui/panel.module.css';
 import Button from '../ui/Button.jsx';
 import { cx } from '../../lib/cx.js';
 
-// Stremio sign-in form and connected account summary for the tune panel.
 export default function StremioAccount({ stremio }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

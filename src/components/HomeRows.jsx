@@ -3,9 +3,21 @@ import Button from './ui/Button.jsx';
 import rowStyles from './MoodRow.module.css';
 import emptyStyles from './ui/empty.module.css';
 
-export default function HomeRows({ rows, onOpen, onPreview, onPreviewEnd, onTune }) {
+const CONTINUE_MOOD = { id: 'continue', label: 'Continue watching', rowTitle: 'Continue watching' };
+const SAVED_MOOD = { id: 'saved-list', label: 'Saved on Stremio', rowTitle: '' };
+
+export default function HomeRows({ rows, continueWatching = [], savedTitles = [], onOpen, onPreview, onPreviewEnd, onTune }) {
   return (
     <div className={rowStyles['mood-rows']}>
+      {continueWatching.length > 0 && (
+        <MoodRow
+          key="continue-watching"
+          row={{ mood: CONTINUE_MOOD, items: continueWatching }}
+          onOpen={onOpen}
+          onPreview={onPreview}
+          onPreviewEnd={onPreviewEnd}
+        />
+      )}
       {rows.map((row) => (
         <MoodRow
           key={row.mood.id}

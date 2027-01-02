@@ -93,10 +93,37 @@ function baseFilter(meta, type) {
   return type === 'all' || !type || meta.type === type;
 }
 
+// Genre weights from the titles the person liked or loved on Stremio. A love
+// counts more than a like. Titles that share these genres get a lift, so
+// recommendations follow taste, not only the favourite genres list.
+export function likedGenreWeights(profile, titles) {
+  const likes = profile?.likes || {};
+  const ids = Object.keys(likes).filter((id) => likes[id]?.status === 'liked' || likes[id]?.status === 'loved');
+  if (!ids.length) return {};
+  const byId = new Map((Array.isArray(titles) ? titles : []).map((meta) => [meta.id, meta]));
+  const weights = {};
+  for (const id of ids) {
+    const item = byId.get(id);
+    if (!item) continue;
+    const weight = likes[id].status === 'loved' ? 2 : 1.5;
+    for (const genre of genresOf(item)) weights[genre] = (weights[genre] || 0) + weight;
+  }
+  return weights;
+}
+
+function likedFit(meta, weights) {
+  let max = 0;
+  for (const value of Object.values(weights || {})) if (value > max) max = value;
+  if (!max) return 0;
+  let score = 0;
+  for (const genre of genresOf(meta)) { if (weights[genre]) score += weights[genre] / max; }
+  return clamp(score / 2, 0, 1);
+}
+
 // Score for a title inside a mood row. It mixes IMDb rating, popularity,
-// favourite genres and mood fit. A small daily jitter plus a discovery bonus
-// keeps the same famous titles from winning every row every day.
-export function scoreTitleForMood(meta, mood, profile, maxPopularity, salt) {
+// favourite genres, liked genres and mood fit. A small daily jitter plus a
+// discovery bonus keeps the same famous titles from winning every row every day.
+export function scoreTitleForMood(meta, mood, profile, maxPopularity, salt, likedWeights = {}) {
   const favs = favouriteGenresOf(profile);
   const pop = popularityNorm(meta.popularity, maxPopularity);
   const score =
@@ -104,19 +131,21 @@ export function scoreTitleForMood(meta, mood, profile, maxPopularity, salt) {
     1.2 * pop +
     0.5 * (1 - pop) +
     2.2 * favouriteFit(meta, favs) +
+    1.4 * likedFit(meta, likedWeights) +
     1.0 * moodFit(meta, mood) +
     0.9 * jitter(meta.id, salt) -
     (isOpened(profile, meta) ? 0.8 : 0);
   return score;
 }
 
-function featuredBaseScore(meta, mood, profile, maxPopularity) {
+function featuredBaseScore(meta, mood, profile, maxPopularity, likedWeights = {}) {
   const pop = popularityNorm(meta.popularity, maxPopularity);
   return (
     2.8 * ratingNorm(meta.rating) +
     1.3 * pop +
     0.4 * (1 - pop) +
     2.0 * favouriteFit(meta, favouriteGenresOf(profile)) +
+    1.2 * likedFit(meta, likedWeights) +
     1.0 * moodFit(meta, mood)
   );
 }
@@ -149,6 +178,7 @@ export function selectFeatured(titles, { profile, mood, type = 'all', date = new
   const currentHour = hour ?? date.getHours();
   const activeMood = mood || primaryMood(profile, currentHour);
   const maxPop = catalogMaxPopularity(titles);
+  const likedWeights = likedGenreWeights(profile, titles);
   const candidates = titles
     .filter((meta) =>
       baseFilter(meta, type) &&
@@ -156,7 +186,7 @@ export function selectFeatured(titles, { profile, mood, type = 'all', date = new
       matchesMood(meta, activeMood) &&
       !isDismissed(profile, meta) &&
       !isOpened(profile, meta))
-    .map((meta) => ({ meta, score: featuredBaseScore(meta, activeMood, profile, maxPop) }))
+    .map((meta) => ({ meta, score: featuredBaseScore(meta, activeMood, profile, maxPop, likedWeights) }))
     .sort((a, b) => b.score - a.score || b.meta.rating - a.meta.rating || a.meta.id.localeCompare(b.meta.id));
 
   if (!candidates.length) return null;
@@ -179,7 +209,6 @@ export const SORT_OPTIONS = [
   { id: 'rating', label: 'Highest rated' },
   { id: 'popularity', label: 'Most popular' },
   { id: 'newest', label: 'Newest' },
-  { id: 'az', label: 'A–Z' },
 ];
 
 export const SEASON_FILTERS = [
@@ -197,7 +226,6 @@ function compareTitleEntries(a, b, sort) {
   if (sort === 'rating') return ratingDiff || popDiff || ma.name.localeCompare(mb.name);
   if (sort === 'popularity') return popDiff || ratingDiff || ma.name.localeCompare(mb.name);
   if (sort === 'newest') return (Number(mb.year) || 0) - (Number(ma.year) || 0) || ratingDiff || ma.name.localeCompare(mb.name);
-  if (sort === 'az') return ma.name.localeCompare(mb.name) || ratingDiff;
   return b.score - a.score || ratingDiff || ma.id.localeCompare(mb.id);
 }
 
@@ -235,28 +263,120 @@ export function selectSimilarTitles(catalog, meta, { limit = 12, dismissed = {} 
     .map((entry) => entry.item);
 }
 
-export function selectSeenSimilarTitles(catalog, opened, meta, { limit = 12 } = {}) {
+// The best pick among the titles saved in the Stremio library, scored with the
+// same taste signals as the home featured pick.
+export function selectSavedFeatured(titles, { profile, hour, dismissed = {} } = {}) {
+  const list = (Array.isArray(titles) ? titles : []).filter((meta) => meta?.id && !dismissed?.[meta.id]);
+  if (!list.length) return null;
+  const mood = primaryMood(profile, hour ?? new Date().getHours());
+  const maxPop = catalogMaxPopularity(list);
+  const likedWeights = likedGenreWeights(profile, list);
+  const rated = list.filter((meta) => Number(meta.rating) > 0);
+  const pool = (rated.length ? rated : list)
+    .map((meta) => ({
+      meta,
+      score: rated.length ? featuredBaseScore(meta, mood, profile, maxPop, likedWeights) : 0,
+    }))
+    .sort((a, b) => b.score - a.score || (Number(b.meta.rating) || 0) - (Number(a.meta.rating) || 0) || a.meta.id.localeCompare(b.meta.id));
+  return { meta: pool[0].meta, mood };
+}
+
+// "Because you loved these": titles the person liked or loved on Stremio that
+// share at least two genres with the title they are looking at, so a single
+// broad genre (like Adventure) cannot pull in an unrelated title. Watched is
+// not enough. The type must match too.
+export function selectSeenSimilarTitles(catalog, likes, meta, { limit = 12 } = {}) {
   if (!meta?.id || !Array.isArray(catalog)) return [];
-  const seen = new Set(
-    Object.entries(opened || {})
-      .filter(([, value]) => value?.imported === true)
+  const liked = new Set(
+    Object.entries(likes || {})
+      .filter(([, value]) => value?.status === 'liked' || value?.status === 'loved')
       .map(([id]) => id),
   );
-  if (!seen.size) return [];
+  if (!liked.size) return [];
   const { type, maxPop, genres } = similarEntries(catalog, meta);
   return catalog
-    .filter((item) => item && item.id !== meta.id && seen.has(item.id))
+    .filter((item) => item && item.id !== meta.id && liked.has(item.id))
     .map((item) => {
       const itemType = item.type === 'series' ? 'series' : 'movie';
       const shared = (item.genres || []).filter((genre) => genres.has(genre)).length;
       const score = shared * 3 + (Number(item.rating) || 0) / 10 + popularityNorm(item.popularity, maxPop);
       return { item, itemType, shared, score };
     })
-    .filter((entry) => entry.itemType === type && entry.shared > 0)
+    .filter((entry) => entry.itemType === type && entry.shared > 1)
     .sort((a, b) => b.shared - a.shared || b.score - a.score || (Number(b.item.rating) || 0) - (Number(a.item.rating) || 0) || a.item.id.localeCompare(b.item.id))
     .slice(0, limit)
     .map((entry) => entry.item);
 }
+
+export function selectContinueWatching(catalog, opened, { limit = 8, dismissed = {} } = {}) {
+  const byId = new Map((Array.isArray(catalog) ? catalog : []).map((meta) => [meta.id, meta]));
+  return Object.entries(opened || {})
+    .filter(([id, value]) => value && (Number(value.progress) || 0) > 0 && !dismissed?.[id])
+    .sort((a, b) =>
+      (Number(b[1].lastWatchedAt) || 0) - (Number(a[1].lastWatchedAt) || 0) ||
+      (Number(b[1].lastOpenedAt) || 0) - (Number(a[1].lastOpenedAt) || 0) ||
+      a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([id, value]) => {
+      const base = byId.get(id) || {
+        id,
+        name: value.name || id,
+        type: value.type === 'series' ? 'series' : 'movie',
+        genres: [],
+      };
+       const poster = base.poster || value.poster || (/^tt\d+$/.test(id) ? `https://images.metahub.space/poster/medium/${id}/img` : '');
+      return { ...base, poster, progress: value.progress };
+    });
+}
+
+export function selectSavedTitles(catalog, saved, { limit = 200 } = {}) {
+  const byId = new Map((Array.isArray(catalog) ? catalog : []).map((meta) => [meta.id, meta]));
+  return Object.entries(saved || {})
+    .slice(0, limit)
+    .map(([id, value]) => {
+      const base = byId.get(id) || {
+        id,
+        name: value?.name || id,
+        type: value?.type === 'series' ? 'series' : 'movie',
+        genres: [],
+      };
+      const poster = base.poster || value?.poster || (/^tt\d+$/.test(id) ? `https://images.metahub.space/poster/medium/${id}/img` : '');
+      return { ...base, poster };
+    });
+}
+
+// Titles the person has already watched, for a "Watch again" row. Only titles
+// that are both saved and watched are shown, so watched titles that are not in
+// the saved library stay out of this row.
+export function selectWatchedTitles(catalog, opened, { limit = 200, dismissed = {}, saved, profile } = {}) {
+  const savedSource = saved !== undefined ? saved : profile?.saved;
+  const savedIds = savedSource instanceof Set
+    ? savedSource
+    : Array.isArray(savedSource)
+      ? new Set(savedSource.map((entry) => (typeof entry === 'string' ? entry : entry?.id)).filter(Boolean))
+      : new Set(Object.keys(savedSource || {}));
+  const byId = new Map((Array.isArray(catalog) ? catalog : []).map((meta) => [meta.id, meta]));
+  return Object.entries(opened || {})
+    .filter(([id, value]) => value && value.watched && savedIds.has(id) && !dismissed?.[id])
+    .sort((a, b) =>
+      (Number(b[1].lastWatchedAt) || 0) - (Number(a[1].lastWatchedAt) || 0) ||
+      a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([id, value]) => {
+      const base = byId.get(id) || {
+        id,
+        name: value?.name || id,
+        type: value?.type === 'series' ? 'series' : 'movie',
+        genres: [],
+      };
+      const poster = base.poster || value?.poster || (/^tt\d+$/.test(id) ? `https://images.metahub.space/poster/medium/${id}/img` : '');
+      return { ...base, poster };
+    });
+}
+
+export const selectWatchAgainTitles = selectWatchedTitles;
+export const selectRewatchTitles = selectWatchedTitles;
+export const selectWatched = selectWatchedTitles;
 
 // Flat list for the Movies and Series pages: every title that passes the
 // filters, with no mood rows. If mood categories are picked, a title must
@@ -274,6 +394,7 @@ export function selectBrowseTitles(titles, {
   const currentHour = hour ?? date.getHours();
   const key = dayKey(date);
   const maxPop = catalogMaxPopularity(titles);
+  const likedWeights = likedGenreWeights(profile, titles);
   const active = (moods || [])
     .map((mood) => (typeof mood === 'string' ? MOOD_BY_ID[mood] : mood))
     .filter(Boolean);
@@ -294,7 +415,7 @@ export function selectBrowseTitles(titles, {
       const moodList = matched.length ? matched : [fallbackMood];
       let bestScore = -Infinity;
       for (const mood of moodList) {
-        const score = scoreTitleForMood(meta, mood, profile, maxPop, salt);
+        const score = scoreTitleForMood(meta, mood, profile, maxPop, salt, likedWeights);
         if (score > bestScore) bestScore = score;
       }
       return {
@@ -326,6 +447,7 @@ export function selectMoodRows(titles, {
   const currentHour = hour ?? date.getHours();
   const key = dayKey(date);
   const maxPop = catalogMaxPopularity(titles);
+  const likedWeights = likedGenreWeights(profile, titles);
   const hiddenSet = new Set(hiddenMoods || []);
   const ranked = rankMoods(profile, currentHour).filter((mood) => {
     if (moodId && moodId !== 'all') return mood.id === moodId;
@@ -341,7 +463,7 @@ export function selectMoodRows(titles, {
         baseFilter(meta, type) &&
         matchesMood(meta, mood) &&
         !isDismissed(profile, meta))
-      .map((meta) => ({ meta, score: scoreTitleForMood(meta, mood, profile, maxPop, salt) }))
+      .map((meta) => ({ meta, score: scoreTitleForMood(meta, mood, profile, maxPop, salt, likedWeights) }))
       .sort((a, b) => compareTitleEntries(a, b, sort));
 
     const picks = [];
@@ -378,6 +500,7 @@ export function selectMultiMoodRows(titles, {
   const currentHour = hour ?? date.getHours();
   const key = dayKey(date);
   const maxPop = catalogMaxPopularity(titles);
+  const likedWeights = likedGenreWeights(profile, titles);
   const salt = `${key}|${active.map((mood) => mood.id).join('+')}|${type}|${currentHour}`;
   const used = new Set(featuredId ? [featuredId] : []);
 
@@ -386,9 +509,9 @@ export function selectMultiMoodRows(titles, {
     .map((meta) => {
       const matched = active.filter((mood) => matchesMood(meta, mood));
       let best = matched[0];
-      let bestScore = scoreTitleForMood(meta, best, profile, maxPop, salt);
+      let bestScore = scoreTitleForMood(meta, best, profile, maxPop, salt, likedWeights);
       for (const mood of matched.slice(1)) {
-        const score = scoreTitleForMood(meta, mood, profile, maxPop, salt);
+        const score = scoreTitleForMood(meta, mood, profile, maxPop, salt, likedWeights);
         if (score > bestScore) {
           best = mood;
           bestScore = score;
@@ -473,8 +596,8 @@ export function matchesLength(meta, type, length) {
   return true;
 }
 
-// Watch together never looks at personal history, favourites, opens or
-// dismissals. Titles that match both moods come first. Inside each group,
+// Watch together filters out titles the person already watched or dismissed.
+// Saved titles that match both moods are shown first. Inside each group,
 // titles are ordered by a fixed mix of IMDb rating and Stremio popularity.
 export function buildTogetherPicks(titles, {
   type = 'movie',
@@ -483,10 +606,40 @@ export function buildTogetherPicks(titles, {
   length = 'any',
   avoid = [],
   limit = DEFAULT_TOGETHER_LIMIT,
+  sort = 'recommended',
+  profile,
+  dismissed,
+  opened,
+  saved,
 } = {}) {
+  const dismissedSource = dismissed !== undefined ? dismissed : profile?.dismissed;
+  const openedSource = opened !== undefined ? opened : profile?.opened;
+  const savedSource = saved !== undefined ? saved : profile?.saved;
+
+  const dismissedIds = dismissedSource instanceof Set
+    ? dismissedSource
+    : Array.isArray(dismissedSource)
+      ? new Set(dismissedSource.map((entry) => (typeof entry === 'string' ? entry : entry?.id)).filter(Boolean))
+      : new Set(Object.keys(dismissedSource || {}));
+  const watchedIds = openedSource instanceof Set
+    ? openedSource
+    : Array.isArray(openedSource)
+      ? new Set(openedSource.map((entry) => (typeof entry === 'string' ? entry : entry?.id)).filter(Boolean))
+      : new Set(Object.entries(openedSource || {}).filter(([, value]) => value?.watched).map(([id]) => id));
+  const savedIds = savedSource instanceof Set
+    ? savedSource
+    : Array.isArray(savedSource)
+      ? new Set(savedSource.map((entry) => (typeof entry === 'string' ? entry : entry?.id)).filter(Boolean))
+      : new Set(Object.keys(savedSource || {}));
   const you = typeof youMood === 'string' ? MOOD_BY_ID[youMood] : youMood;
   const them = typeof themMood === 'string' ? MOOD_BY_ID[themMood] : themMood;
   if (!you || !them) return [];
+
+  // Watch together uses the core genres of a mood (weight 2 or more), so a
+  // title must be a strong match for both moods. Secondary genres alone cannot
+  // pull in a title that only loosely fits.
+  const coreMatch = (meta, mood) =>
+    genresOf(meta).some((genre) => (mood?.genres?.[genre] || 0) >= 2);
 
   const maxPop = catalogMaxPopularity(titles);
   const avoidSet = new Set(
@@ -496,24 +649,28 @@ export function buildTogetherPicks(titles, {
   return titles
     .filter((meta) => {
       if (!baseFilter(meta, type)) return false;
+      if (dismissedIds.has(meta.id)) return false;
+      if (watchedIds.has(meta.id)) return false;
       if (genresOf(meta).some((genre) => avoidSet.has(genre))) return false;
       if (!matchesLength(meta, type, length)) return false;
       // Only titles that match both moods are shown.
-      return matchesMood(meta, you) && matchesMood(meta, them);
+      return coreMatch(meta, you) && coreMatch(meta, them);
     })
     .map((meta) => {
-      const youMatch = matchesMood(meta, you);
-      const themMatch = matchesMood(meta, them);
+      const youMatch = coreMatch(meta, you);
+      const themMatch = coreMatch(meta, them);
       const matchCount = Number(youMatch) + Number(themMatch);
       const score = 0.55 * ratingNorm(meta.rating) + 0.45 * popularityNorm(meta.popularity, maxPop);
       return { ...meta, youMatch, themMatch, matchCount, togetherScore: score };
     })
-    .sort((a, b) =>
-      b.matchCount - a.matchCount ||
-      b.togetherScore - a.togetherScore ||
-      b.rating - a.rating ||
-      b.popularity - a.popularity ||
-      a.id.localeCompare(b.id))
+    .sort((a, b) => {
+      const savedDiff = (savedIds.has(b.id) ? 0 : 1) - (savedIds.has(a.id) ? 0 : 1);
+      if (savedDiff) return savedDiff;
+      if (sort === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0) || (Number(b.popularity) || 0) - (Number(a.popularity) || 0) || a.id.localeCompare(b.id);
+      if (sort === 'popularity') return (Number(b.popularity) || 0) - (Number(a.popularity) || 0) || (Number(b.rating) || 0) - (Number(a.rating) || 0) || a.id.localeCompare(b.id);
+      if (sort === 'newest') return (Number(b.year) || 0) - (Number(a.year) || 0) || (Number(b.rating) || 0) - (Number(a.rating) || 0) || a.id.localeCompare(b.id);
+      return b.matchCount - a.matchCount || b.togetherScore - a.togetherScore || (Number(b.rating) || 0) - (Number(a.rating) || 0) || (Number(b.popularity) || 0) - (Number(a.popularity) || 0) || a.id.localeCompare(b.id);
+    })
     .slice(0, limit);
 }
 

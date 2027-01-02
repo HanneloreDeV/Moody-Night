@@ -4,8 +4,12 @@ import {
   matchesLength,
   matchesSeasons,
   selectBrowseTitles,
+  selectContinueWatching,
   selectFeatured,
   selectMoodRows,
+  selectSavedFeatured,
+  selectSavedTitles,
+  selectWatchedTitles,
   selectSeenSimilarTitles,
   selectSimilarTitles,
 } from '../lib/recommend.js';
@@ -50,6 +54,34 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
     });
   }, [view, isBrowse, catalog, profile, pickDate, hour, featured, isTv]);
 
+  const continueWatching = useMemo(() => {
+    if (view !== 'home') return [];
+    return selectContinueWatching(catalog, profile.opened, {
+      limit: isTv ? 12 : 24,
+      dismissed: profile.dismissed,
+    });
+  }, [view, catalog, profile.opened, profile.dismissed, isTv]);
+
+  const savedTitles = useMemo(() => {
+    if (view === 'saved') return selectSavedTitles(catalog, profile.saved, { limit: 200 });
+    if (view !== 'home') return [];
+    return selectSavedTitles(catalog, profile.saved, { limit: isTv ? 12 : 24 });
+  }, [view, catalog, profile.saved, isTv]);
+
+  const savedFeatured = useMemo(() => {
+    if (view !== 'saved' || !savedTitles.length) return null;
+    return selectSavedFeatured(savedTitles, { profile, hour, dismissed: profile.dismissed });
+  }, [view, savedTitles, profile, hour]);
+
+  const watchedTitles = useMemo(() => {
+    if (view !== 'saved') return [];
+    return selectWatchedTitles(catalog, profile.opened, {
+      limit: 200,
+      dismissed: profile.dismissed,
+      saved: profile.saved,
+    });
+  }, [view, catalog, profile.opened, profile.dismissed]);
+
   const browseTitles = useMemo(() => {
     if (!isBrowse) return [];
     return selectBrowseTitles(browseCatalog, {
@@ -79,8 +111,8 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
   );
 
   const seenSimilarTitles = useMemo(
-    () => (detail ? selectSeenSimilarTitles(catalog, profile.opened, detail.meta, { limit: 12 }) : []),
-    [detail, catalog, profile.opened],
+    () => (detail ? selectSeenSimilarTitles(catalog, profile.likes, detail.meta, { limit: 12 }) : []),
+    [detail, catalog, profile.likes],
   );
 
   return {
@@ -88,11 +120,15 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
     typeFilter,
     isBrowse,
     featured,
+    continueWatching,
+    savedTitles,
+    savedFeatured,
     rows,
     browseTitles,
     visibleTitles,
     browseMoodFor,
     similarTitles,
     seenSimilarTitles,
+    watchedTitles,
   };
 }

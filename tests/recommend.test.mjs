@@ -11,8 +11,10 @@ import {
   matchesSeasons,
   dayKey,
   selectBrowseTitles,
+  selectContinueWatching,
   selectFeatured,
   selectMoodRows,
+  selectSavedTitles,
   selectMultiMoodRows,
   selectSeenSimilarTitles,
   selectSimilarTitles,
@@ -24,6 +26,7 @@ import {
   completeOnboarding,
   defaultProfile,
   importStremioActivity,
+  importStremioLikes,
   loadProfile,
   recordDismiss,
   recordOpen,
@@ -31,6 +34,8 @@ import {
   saveProfile,
   setFavoriteGenres,
   setHiddenMoods,
+  setLikeStatus,
+  setSavedStatus,
   undoDismiss,
 } from '../src/lib/profile.js';
 import { stremioAppUrl, stremioUrl } from '../src/lib/format.js';
@@ -326,7 +331,7 @@ test('multi-category rows show both matches first, then one-of matches', () => {
 });
 
 test('sort order changes the order inside a mood row', () => {
-  assert.deepEqual(SORT_OPTIONS.map((option) => option.id), ['recommended', 'rating', 'popularity', 'newest', 'az']);
+  assert.deepEqual(SORT_OPTIONS.map((option) => option.id), ['recommended', 'rating', 'popularity', 'newest']);
   const profile = baseProfile();
   const date = new Date(2026, 11, 31, 14, 0);
   const idsFor = (sort) => {
@@ -336,7 +341,6 @@ test('sort order changes the order inside a mood row', () => {
   assert.deepEqual(idsFor('rating'), ['tt1000003', 'tt1000002', 'tt1000004', 'tt1000001']);
   assert.deepEqual(idsFor('popularity'), ['tt1000003', 'tt1000002', 'tt1000004', 'tt1000001']);
   assert.deepEqual(idsFor('newest'), ['tt1000004', 'tt1000003', 'tt1000002', 'tt1000001']);
-  assert.deepEqual(idsFor('az'), ['tt1000002', 'tt1000001', 'tt1000004', 'tt1000003']);
 });
 
 test('season filters split series into 1, 2-3 and 4+ seasons', () => {
@@ -367,13 +371,13 @@ test('similar titles share type and genres, and seen similar only uses Stremio i
   assert.deepEqual(selectSimilarTitles(synthetic, synthetic[0], { dismissed }).map((item) => item.id), ['tt1000002']);
   assert.ok(similar.every((item) => item.type === 'movie'), 'similar list keeps the same type');
 
-  const opened = {
-    tt1000002: { imported: true, count: 1 },
-    tt1000004: { imported: false, count: 1 },
-    tt1000005: { imported: true, count: 1 },
+  const likes = {
+    tt1000002: { status: 'liked' },
+    tt1000004: { status: 'loved' },
+    tt1000001: { status: 'watched' },
   };
-  const seen = selectSeenSimilarTitles(synthetic, opened, synthetic[0]);
-  assert.deepEqual(seen.map((item) => item.id), ['tt1000002'], 'only Stremio-imported titles count as seen');
+  const seen = selectSeenSimilarTitles(synthetic, likes, synthetic[0]);
+  assert.deepEqual(seen.map((item) => item.id), ['tt1000002'], 'only liked or loved titles with a strong genre match count');
   assert.deepEqual(selectSeenSimilarTitles(synthetic, {}, synthetic[0]), []);
 });
 
@@ -382,21 +386,21 @@ test('browse list shows every matching title in one flat list, with no mood rows
   const date = new Date(2026, 11, 31, 14, 0);
   const az = (list) => list.map((item) => item.id);
 
-  const all = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, sort: 'az' });
-  assert.deepEqual(az(all), ['tt1000002', 'tt1000001', 'tt1000004', 'tt1000005', 'tt1000003']);
+  const all = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, sort: 'rating' });
+  assert.deepEqual(az(all), ['tt1000003', 'tt1000005', 'tt1000002', 'tt1000004', 'tt1000001']);
   assert.ok(all.every((item) => item.type === 'movie'));
 
-  const featured = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, featuredId: 'tt1000002', sort: 'az' });
+  const featured = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, featuredId: 'tt1000002', sort: 'rating' });
   assert.equal(featured.some((item) => item.id === 'tt1000002'), false, 'featured title is left out of the list');
 
   const dismissed = baseProfile({ dismissed: { tt1000005: { at: 1, name: 'Neither mood', type: 'movie' } } });
-  const withoutDismissed = selectBrowseTitles(synthetic, { profile: dismissed, type: 'movie', date, hour: 14, sort: 'az' });
+  const withoutDismissed = selectBrowseTitles(synthetic, { profile: dismissed, type: 'movie', date, hour: 14, sort: 'rating' });
   assert.equal(withoutDismissed.some((item) => item.id === 'tt1000005'), false);
 
-  const category = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, moods: ['cosy'], sort: 'az' });
-  assert.deepEqual(az(category), ['tt1000002', 'tt1000001', 'tt1000004', 'tt1000003']);
+  const category = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, moods: ['cosy'], sort: 'rating' });
+  assert.deepEqual(az(category), ['tt1000003', 'tt1000002', 'tt1000004', 'tt1000001']);
 
-  const both = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, moods: ['cosy', 'thrills'], sort: 'az' });
+  const both = selectBrowseTitles(synthetic, { profile, type: 'movie', date, hour: 14, moods: ['cosy', 'thrills'], sort: 'rating' });
   assert.deepEqual(az(both).slice(0, 3).sort(), ['tt1000001', 'tt1000002', 'tt1000004'], 'titles that match every picked mood come first');
   assert.equal(both[3].id, 'tt1000003', 'titles that match only one picked mood come after');
 
@@ -459,6 +463,57 @@ test('movie length filters cover under 100 mins, under 2 hours and over 2 hours'
   assert.equal(matchesLength({ runtimeMinutes: 120 }, 'movie', 'over120'), false);
   assert.equal(matchesLength({ runtimeMinutes: 121 }, 'movie', 'over120'), true);
   assert.equal(matchesLength({ runtimeMinutes: 120 }, 'movie', 'under100'), false);
+});
+
+test('continue watching uses Stremio progress and leaves out finished titles', () => {
+  const items = [
+    { _id: 'tt1000002', name: 'Both high', type: 'movie', removed: false, state: { timeOffset: 1800000, duration: 7200000, lastWatched: '2026-01-02T00:00:00Z', timesWatched: 0 } },
+    { _id: 'tt1000003', name: 'Only cosy', type: 'movie', removed: false, state: { timeOffset: 0, duration: 5400000, timesWatched: 1, flaggedWatched: 1 } },
+    { _id: 'tt1000001', name: 'Cosy start', type: 'movie', removed: false, state: { timeOffset: 6600000, duration: 6900000, timesWatched: 0 } },
+    { _id: 'tt1000004', name: 'Thrills', type: 'movie', removed: false, state: { timeOffset: 900000, duration: 6000000, lastWatched: '2026-01-03T00:00:00Z', timesWatched: 0 } },
+  ];
+  const entries = activityFromStremio(items, synthetic);
+  const inProgress = entries.filter((entry) => entry.progress > 0).map((entry) => [entry.meta.id, entry.progress]);
+  assert.deepEqual(inProgress, [['tt1000002', 25], ['tt1000001', 96], ['tt1000004', 15]]);
+
+  const profile = importStremioActivity(baseProfile(), entries, 5000);
+  const row = selectContinueWatching(synthetic, profile.opened, { limit: 8 });
+  assert.deepEqual(row.map((item) => item.id), ['tt1000004', 'tt1000002', 'tt1000001']);
+  assert.equal(row[0].progress, 15);
+  assert.equal(row[2].progress, 96, 'a title paused near the end stays in progress, like Stremio');
+
+  const noDuration = activityFromStremio([{ _id: 'tt1000005', name: 'Neither mood', type: 'series', removed: false, state: { timeOffset: 120000 } }], synthetic);
+  assert.equal(noDuration[0].progress, 1, 'an item without a duration still counts as in progress');
+
+  const fresh = synthetic.find((item) => item.id === 'tt1000003');
+  const local = recordOpen(baseProfile({ opened: profile.opened }), fresh, 'cosy', 9000);
+  assert.equal(selectContinueWatching(synthetic, local.opened).some((item) => item.id === 'tt1000003'), false, 'a local open has no progress, so it is not continue watching');
+});
+
+test('Stremio likes and loves are imported, kept and listed', () => {
+  const entries = [
+    { id: 'tt1000002', name: 'Both high', type: 'movie', status: 'liked', poster: '' },
+    { id: 'tt1000001', name: 'Cosy start', type: 'movie', status: 'loved', poster: '' },
+  ];
+  let profile = importStremioLikes(baseProfile(), entries, 2000);
+  assert.equal(profile.likes.tt1000002.status, 'liked');
+  assert.equal(profile.likes.tt1000001.status, 'loved');
+
+  const loaded = sanitizeProfile(JSON.parse(JSON.stringify(profile)));
+  assert.equal(loaded.likes.tt1000001.status, 'loved');
+  assert.equal(loaded.likes.tt1000001.name, 'Cosy start');
+
+  profile = setLikeStatus(profile, synthetic.find((item) => item.id === 'tt1000002'), null, 3000);
+  assert.equal(profile.likes.tt1000002, undefined, 'a null status removes the like');
+
+  const savedProfile = importStremioActivity(baseProfile(), [
+    { meta: synthetic.find((item) => item.id === 'tt1000002'), saved: true, count: 1 },
+    { meta: synthetic.find((item) => item.id === 'tt1000001'), saved: false, count: 1 },
+  ], 4000);
+  const row = selectSavedTitles(synthetic, savedProfile.saved);
+  assert.deepEqual(row.map((item) => item.id), ['tt1000002'], 'only saved library titles show on the Saved page');
+  const cleared = setSavedStatus(savedProfile, synthetic.find((item) => item.id === 'tt1000002'), false, 5000);
+  assert.equal(cleared.saved.tt1000002, undefined, 'clearing a saved title removes it');
 });
 
 test('day key uses the local calendar date', () => {

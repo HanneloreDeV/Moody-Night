@@ -3,18 +3,20 @@ import filterStyles from './ui/filters.module.css';
 import emptyStyles from './ui/empty.module.css';
 import { useMemo, useState } from 'react';
 import { AVOID_GENRES, LENGTH_FILTERS, MOODS, buildTogetherPicks } from '../lib/together.js';
+import { SORT_OPTIONS } from '../lib/recommend.js';
 import { cx } from '../lib/cx.js';
 import { TitleCard } from './MoodRow.jsx';
 import Button from './ui/Button.jsx';
 import Chip from './ui/Chip.jsx';
 
-export default function WatchTogether({ titles, initialMoodId, onOpen, onPreview, onPreviewEnd, isTv }) {
+export default function WatchTogether({ titles, profile, initialMoodId, onOpen, onPreview, onPreviewEnd, isTv }) {
   const startYou = initialMoodId || 'cosy';
   const startThem = startYou === 'thrills' ? 'cosy' : 'thrills';
   const [type, setType] = useState('movie');
   const [youMood, setYouMood] = useState(startYou);
   const [themMood, setThemMood] = useState(startThem);
   const [length, setLength] = useState('any');
+  const [sort, setSort] = useState('recommended');
   const [avoid, setAvoid] = useState([]);
 
   const you = MOODS.find((mood) => mood.id === youMood) || MOODS[1];
@@ -22,8 +24,8 @@ export default function WatchTogether({ titles, initialMoodId, onOpen, onPreview
 
   // No profile is passed here on purpose: personal history never counts.
   const picks = useMemo(
-    () => buildTogetherPicks(titles, { type, youMood: you.id, themMood: them.id, length, avoid }),
-    [titles, type, you.id, them.id, length, avoid],
+    () => buildTogetherPicks(titles, { type, youMood: you.id, themMood: them.id, length, avoid, sort, profile }),
+    [titles, type, you.id, them.id, length, avoid, sort, profile],
   );
 
   const sameMood = you.id === them.id;
@@ -34,7 +36,13 @@ export default function WatchTogether({ titles, initialMoodId, onOpen, onPreview
 
   function resetFilters() {
     setLength('any');
+    setSort('recommended');
     setAvoid([]);
+  }
+
+  function changeType(nextType) {
+    setType(nextType);
+    setLength('any');
   }
 
   let headline = 'Titles that match both moods';
@@ -49,8 +57,8 @@ export default function WatchTogether({ titles, initialMoodId, onOpen, onPreview
           <h1>What are you both in the mood for?</h1>
         </div>
         <div className={styles.segmented} role="group" aria-label="Type">
-          <button type="button" className={type === 'movie' ? styles['is-active'] : ''} aria-pressed={type === 'movie'} onClick={() => setType('movie')}>Movie</button>
-          <button type="button" className={type === 'series' ? styles['is-active'] : ''} aria-pressed={type === 'series'} onClick={() => setType('series')}>Series</button>
+          <button type="button" className={type === 'movie' ? styles['is-active'] : ''} aria-pressed={type === 'movie'} onClick={() => changeType('movie')}>Movie</button>
+          <button type="button" className={type === 'series' ? styles['is-active'] : ''} aria-pressed={type === 'series'} onClick={() => changeType('series')}>Series</button>
         </div>
       </div>
 
@@ -60,6 +68,20 @@ export default function WatchTogether({ titles, initialMoodId, onOpen, onPreview
       </div>
 
       <div className={filterStyles['together-filters']}>
+        <div className={filterStyles['filter-line']}>
+          <b className={filterStyles['filter-label']}>Sort order</b>
+          <div className={filterStyles['chip-wrap']} role="group" aria-label="Sort order">
+            {SORT_OPTIONS.map((option) => (
+              <Chip
+                key={option.id}
+                active={sort === option.id}
+                onClick={() => setSort(option.id)}
+              >
+                {option.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
         <div className={filterStyles['filter-line']}>
           <b className={filterStyles['filter-label']}>Length</b>
           <div className={filterStyles['chip-wrap']} role="group" aria-label="Length">

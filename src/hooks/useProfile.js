@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  clearDismissed,
   clearHistory,
   completeOnboarding,
   loadProfile,
@@ -44,6 +45,10 @@ export function useProfile() {
     setProfile((previous) => clearHistory(previous));
   }, []);
 
+  const clearDismissedTitles = useCallback(() => {
+    setProfile((previous) => clearDismissed(previous));
+  }, []);
+
   const toggleHiddenMood = useCallback((moodId) => {
     setProfile((previous) => {
       const current = previous.hiddenMoods || [];
@@ -63,6 +68,7 @@ export function useProfile() {
     completeOnboarding: finishOnboarding,
     setFavoriteGenres: saveGenres,
     clearHistory: clearLearning,
+    clearDismissed: clearDismissedTitles,
     toggleHiddenMood,
   };
 }

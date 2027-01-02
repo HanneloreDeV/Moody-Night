@@ -1,5 +1,6 @@
 import styles from './MoodRow.module.css';
 import { useState } from 'react';
+import { FaPlay } from 'react-icons/fa6';
 import { StarIcon, TypeIcon } from './Icons.jsx';
 import { typeKind } from './ui/Badge.jsx';
 import { cx } from '../lib/cx.js';
@@ -48,6 +49,12 @@ export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, on
       </span>
       <span className={styles['card-shade']} aria-hidden="true" />
 
+      {meta.progress > 0 && (
+        <span className={styles['card-progress']} aria-hidden="true">
+          <span style={{ width: `${meta.progress}%` }} />
+        </span>
+      )}
+
       {meta.rating ? (
         <span className={styles['card-rating']} aria-hidden="true"><StarIcon width="13" height="13" /> {ratingText(meta)}</span>
       ) : null}
@@ -83,12 +90,18 @@ export default function MoodRow({ row, onOpen, onPreview, onPreviewEnd }) {
   const { mood, items } = row;
 
   return (
-    <section className={styles['mood-row']} aria-labelledby={`mood-row-${mood.id}`}>
-      <div className={styles['row-heading']}>
-        <div className={styles['row-title-wrap']}>
-          <h2 id={`mood-row-${mood.id}`}>{mood.rowTitle}</h2>
+    <section
+      className={cx(styles['mood-row'], mood.id === 'continue' && styles['mood-row-continue'])}
+      aria-labelledby={mood.rowTitle ? `mood-row-${mood.id}` : undefined}
+    >
+      {mood.rowTitle && (
+        <div className={styles['row-heading']}>
+          <div className={styles['row-title-wrap']}>
+            {mood.id === 'continue' && <span className={styles['row-play']} aria-hidden="true"><FaPlay size={13} /></span>}
+            <h2 id={`mood-row-${mood.id}`}>{mood.rowTitle}</h2>
+          </div>
         </div>
-      </div>
+      )}
       <div className={styles['row-scroller']} role="list">
         {items.map((meta) => (
           <div className={styles['row-item']} role="listitem" key={meta.id}>

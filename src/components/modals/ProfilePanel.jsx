@@ -16,6 +16,7 @@ export default function ProfilePanel({
   onClose,
   onSaveFavourites,
   onClearHistory,
+  onClearDismissed,
   hour,
   onToggleHiddenMood,
   stremio,
@@ -110,19 +111,6 @@ export default function ProfilePanel({
                   ))}
                 </div>
               )}
-              {hiddenTitles.length > 0 && (
-                <>
-                  <b className={styles['learned-subhead']}>Not for me</b>
-                  <div className={styles['learned-list']}>
-                    {hiddenTitles.map((title) => (
-                      <div className={styles['learned-item']} key={title.id}>
-                        <span className={styles['learned-name']}>{title.name}</span>
-                        <span className={styles['learned-count']}>Not for me</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
             </>
           ) : (
             <p className={panel['panel-copy']}>
@@ -157,6 +145,36 @@ export default function ProfilePanel({
                 </Button>
               </div>
             )}
+          </div>
+        </section>
+
+        <section className={panel['panel-section']}>
+          <div className={panel['picker-heading']}>
+            <b>Not for me</b>
+            <span>{hiddenCount} hidden</span>
+          </div>
+          <p className={panel['panel-copy']}>Titles you marked Not for me stay hidden from your rows.</p>
+          {hiddenTitles.length > 0 ? (
+            <div className={styles['learned-list']}>
+              {hiddenTitles.map((title) => (
+                <div className={styles['learned-item']} key={title.id}>
+                  <span className={styles['learned-name']}>{title.name}</span>
+                  <span className={styles['learned-count']}>Not for me</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className={panel['panel-copy']}>Nothing hidden yet.</p>
+          )}
+          <div className={panel['panel-actions']}>
+            <Button
+              variant="danger-ghost"
+              size="small"
+              disabled={!hiddenCount}
+              onClick={onClearDismissed}
+            >
+              Clear not for me
+            </Button>
           </div>
         </section>
 
