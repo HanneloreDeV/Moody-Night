@@ -5,7 +5,6 @@ import { CardPreview } from './components/MoodRow.jsx';
 import HomeRows from './components/HomeRows.jsx';
 import BrowseView from './components/BrowseView.jsx';
 import SavedView from './components/SavedView.jsx';
-import LikedView from './components/LikedView.jsx';
 import DetailPage from './components/DetailPage.jsx';
 import Toast from './components/Toast.jsx';
 import Onboarding from './components/modals/Onboarding.jsx';
@@ -88,7 +87,6 @@ export default function App({ mode = 'web' }) {
     similarTitles,
     seenSimilarTitles,
     watchedTitles,
-    likedTitles,
   } = usePicks({ catalog, profile, view, browse, hour, pickDate, isTv, detail });
 
   const sendOpenToSender = useCallback((meta) => {
@@ -159,7 +157,7 @@ export default function App({ mode = 'web' }) {
   }, [clearProfileHistory, showToast]);
 
   const featuredForView = page === 'saved' ? savedFeatured : featured;
-  const hasHero = page !== 'saved' && page !== 'liked' || Boolean(savedFeatured);
+  const hasHero = page !== 'saved' || Boolean(savedFeatured);
 
   return (
     <div className={`app${isTv ? ' tv-mode' : ''}`}>
@@ -224,15 +222,6 @@ export default function App({ mode = 'web' }) {
                 onPreviewEnd={hidePreview}
                 onTune={openProfile}
                 stremioConnected={Boolean(stremio)}
-              />
-            )}
-            {page === 'liked' && (
-              <LikedView
-                titles={likedTitles}
-                onOpen={openCard}
-                onPreview={showPreview}
-                onPreviewEnd={hidePreview}
-                onTune={openProfile}
               />
             )}
             {page === 'browse' && (

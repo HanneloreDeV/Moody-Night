@@ -37,7 +37,6 @@ export const ROUTES = [
   { name: 'movies', pattern: ['movies'], view: 'movies', page: 'browse' },
   { name: 'series', pattern: ['series'], view: 'series', page: 'browse' },
   { name: 'saved', pattern: ['saved'], view: 'saved', page: 'saved' },
-  { name: 'liked', pattern: ['liked'], view: 'liked', page: 'liked' },
   { name: 'movie', pattern: ['movie', ':slug'], view: 'home', page: 'detail', type: 'movie' },
   { name: 'seriesTitle', pattern: ['series', ':slug'], view: 'home', page: 'detail', type: 'series' },
 ];

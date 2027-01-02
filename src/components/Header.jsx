@@ -9,7 +9,6 @@ export const VIEWS = [
   { id: 'movies', label: 'Movies' },
   { id: 'series', label: 'Series' },
   { id: 'saved', label: 'Saved' },
-  { id: 'liked', label: 'Liked' },
 ];
 
 export { viewHref };

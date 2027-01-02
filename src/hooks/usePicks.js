@@ -9,7 +9,6 @@ import {
   selectMoodRows,
   selectSavedFeatured,
   selectSavedTitles,
-  selectLikedTitles,
   selectWatchedTitles,
   selectSeenSimilarTitles,
   selectSimilarTitles,
@@ -67,11 +66,6 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
     if (view !== 'home') return [];
     return selectSavedTitles(catalog, profile.saved, { limit: isTv ? 12 : 24 });
   }, [view, catalog, profile.saved, isTv]);
-
-  const likedTitles = useMemo(() => {
-    if (view !== 'liked') return [];
-    return selectLikedTitles(catalog, profile.likes, { limit: 200 });
-  }, [view, catalog, profile.likes]);
 
   const savedFeatured = useMemo(() => {
     if (view !== 'saved' || !savedTitles.length) return null;
@@ -135,6 +129,5 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
     similarTitles,
     seenSimilarTitles,
     watchedTitles,
-    likedTitles,
   };
 }
