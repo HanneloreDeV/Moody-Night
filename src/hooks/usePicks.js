@@ -106,8 +106,8 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
   const visibleTitles = browseTitles.slice(0, browse.visibleCount);
 
   const similarTitles = useMemo(
-    () => (detail ? selectSimilarTitles(catalog, detail.meta, { dismissed: profile.dismissed, limit: 12 }) : []),
-    [detail, catalog, profile.dismissed],
+    () => (detail ? selectSimilarTitles(catalog, detail.meta, { dismissed: profile.dismissed, opened: profile.opened, limit: 12 }) : []),
+    [detail, catalog, profile.dismissed, profile.opened],
   );
 
   const seenSimilarTitles = useMemo(

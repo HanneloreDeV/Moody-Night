@@ -246,11 +246,11 @@ function similarEntries(catalog, meta) {
   return { type, maxPop, genres };
 }
 
-export function selectSimilarTitles(catalog, meta, { limit = 12, dismissed = {} } = {}) {
+export function selectSimilarTitles(catalog, meta, { limit = 12, dismissed = {}, opened = {} } = {}) {
   if (!meta?.id || !Array.isArray(catalog)) return [];
   const { type, maxPop, genres } = similarEntries(catalog, meta);
   return catalog
-    .filter((item) => item && item.id !== meta.id && !dismissed?.[item.id])
+    .filter((item) => item && item.id !== meta.id && !dismissed?.[item.id] && !opened?.[item.id]?.watched)
     .map((item) => {
       const itemType = item.type === 'series' ? 'series' : 'movie';
       const shared = (item.genres || []).filter((genre) => genres.has(genre)).length;
