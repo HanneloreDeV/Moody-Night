@@ -27,7 +27,23 @@ export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, on
       href={stremioUrl(meta)}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={(event) => { event.preventDefault(); onOpen(meta, moodId, 'card'); }}
+      onClick={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        onOpen?.(meta, moodId, 'card');
+      }}
+      onMouseDown={(event) => {
+        if (event.button === 1) {
+          event.preventDefault();
+          onOpen?.(meta, moodId, 'card');
+        }
+      }}
+      onAuxClick={(event) => {
+        if (event.button === 1) {
+          event.preventDefault();
+          onOpen?.(meta, moodId, 'card');
+        }
+      }}
       onMouseEnter={startPreview}
       onMouseLeave={endPreview}
       onFocus={startPreview}
