@@ -261,13 +261,18 @@ public class MainActivity extends Activity {
         private WebResourceResponse intercept(Uri uri) {
             if (uri == null) return null;
             String host = uri.getHost();
-            if (host == null || !host.equalsIgnoreCase(APP_HOST)) {
+            if (host != null && !host.equalsIgnoreCase(APP_HOST)) {
                 Log.w(TAG, "Host mismatch, skipping: " + uri);
                 return null;
             }
             Log.d(TAG, "Intercepting: " + uri);
             String path = uri.getPath();
-            if (path == null || path.isEmpty() || "/".equals(path)) path = "/receiver.html";
+            if (path == null || path.isEmpty()) path = "/receiver.html";
+            // Normalize relative "./" segments and missing leading slash.
+            while (path.startsWith("./")) path = path.substring(2);
+            path = path.replace("/./", "/");
+            if (!path.startsWith("/")) path = "/" + path;
+            if ("/".equals(path)) path = "/receiver.html";
             if (path != null && path.startsWith("/receiver")) path = "/receiver.html";
             if (path.endsWith("/")) path = path + "index.html";
             if (path.contains("..")) return null;
