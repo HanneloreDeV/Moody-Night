@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MainActivity extends Activity {
     private static final String TAG = "MoodyNightTV";
     private static final String APP_HOST = "appassets.androidplatform.net";
-    private static final String START_URL = "https://" + APP_HOST + "/receiver.html";
+    private static final String START_URL = "file:///android_asset/www/receiver.html";
     private static final String STREMIO_PACKAGE = "com.stremio.one";
     // Asks the web app to close a panel, preview or detail page. It sets
     // window.__moodyBackHandled to true when it handled the press itself.
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(false);
+        settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
