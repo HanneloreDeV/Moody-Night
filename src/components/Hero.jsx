@@ -1,6 +1,6 @@
 import styles from './Hero.module.css';
 import HeroInfo from './HeroInfo.jsx';
-import { ExternalIcon, InfoIcon } from './Icons.jsx';
+import { ExternalIcon, InfoIcon, ThumbsDownIcon } from './Icons.jsx';
 import Button from './ui/Button.jsx';
 import { cx } from '../lib/cx.js';
 import { largerBackground, stremioAppUrl, stremioUrl } from '../lib/format.js';
@@ -51,7 +51,7 @@ export default function Hero({ featured, mood, onMore, onDismiss, onOpen, onTune
           <InfoIcon width="17" height="17" /> More info
         </Button>
         <Button variant="secondary" onClick={() => onDismiss(meta)}>
-          Not for me
+          <ThumbsDownIcon width="17" height="17" /> Not for me
         </Button>
       </HeroInfo>
       {isTv && <p className="tv-hint">Use the arrow keys to move. Press OK to choose.</p>}

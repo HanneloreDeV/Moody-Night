@@ -3,10 +3,11 @@ import {
   FaBookmark,
   FaCheck,
   FaChromecast,
-  FaCircleInfo,
   FaFilm,
+  FaInfo,
   FaLock,
   FaRegBookmark,
+  FaRegThumbsDown,
   FaRotateLeft,
   FaSliders,
   FaStar,
@@ -30,7 +31,8 @@ function icon(Base) {
 }
 
 export const ExternalIcon = icon(FaArrowUpRightFromSquare);
-export const InfoIcon = icon(FaCircleInfo);
+export const InfoIcon = icon(FaInfo);
+export const ThumbsDownIcon = icon(FaRegThumbsDown);
 export const SlidersIcon = icon(FaSliders);
 export const StarIcon = icon(FaStar);
 export const MovieIcon = icon(FaFilm);
