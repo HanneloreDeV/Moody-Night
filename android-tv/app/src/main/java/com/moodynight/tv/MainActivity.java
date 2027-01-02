@@ -19,6 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -189,9 +190,30 @@ public class MainActivity extends Activity {
     }
 
     private class AssetClient extends WebViewClient {
+        // Serve bundled web assets. Override both the modern and the deprecated
+        // entry points: some Android TV WebViews only call the deprecated one,
+        // which left requests to fall through to the network and fail with
+        // ERR_INVALID_RESPONSE.
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            Uri uri = request.getUrl();
+            if (request == null || request.getUrl() == null) return null;
+            return intercept(request.getUrl());
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            if (url == null) return null;
+            Uri uri;
+            try {
+                uri = Uri.parse(url);
+            } catch (Exception ignored) {
+                return null;
+            }
+            return intercept(uri);
+        }
+
+        private WebResourceResponse intercept(Uri uri) {
             if (uri == null || !APP_HOST.equals(uri.getHost())) return null;
             String path = uri.getPath();
             if (path == null || path.isEmpty() || "/".equals(path)) path = "/receiver.html";
@@ -199,10 +221,24 @@ public class MainActivity extends Activity {
             if (path.endsWith("/")) path = path + "index.html";
             if (path.contains("..")) return null;
             try {
+                // Read the whole asset into memory first. Some Android TV WebViews
+                // fail (ERR_INVALID_RESPONSE) when streaming directly from the
+                // AssetManager on a background thread.
                 InputStream stream = getAssets().open("www" + path);
-                return new WebResourceResponse(mimeFor(path), charsetFor(path), stream);
+                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int read;
+                while ((read = stream.read(chunk)) != -1) {
+                    buffer.write(chunk, 0, read);
+                }
+                stream.close();
+                String mime = mimeFor(path);
+                if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
+                return new WebResourceResponse(mime, charsetFor(path), new ByteArrayInputStream(buffer.toByteArray()));
             } catch (IOException error) {
                 Log.w(TAG, "Asset not found: " + path, error);
+                // Keep a real (empty) 404 response instead of null, so the
+                // WebView does not fall through to the network and fail.
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
             }
         }
