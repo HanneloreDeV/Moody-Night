@@ -5,7 +5,6 @@ import { CardPreview } from './components/MoodRow.jsx';
 import HomeRows from './components/HomeRows.jsx';
 import BrowseView from './components/BrowseView.jsx';
 import SavedView from './components/SavedView.jsx';
-import WatchTogether from './components/WatchTogether.jsx';
 import DetailPage from './components/DetailPage.jsx';
 import Toast from './components/Toast.jsx';
 import Onboarding from './components/modals/Onboarding.jsx';
@@ -158,7 +157,7 @@ export default function App({ mode = 'web' }) {
   }, [clearProfileHistory, showToast]);
 
   const featuredForView = page === 'saved' ? savedFeatured : featured;
-  const hasHero = page !== 'together' && (page !== 'saved' || Boolean(savedFeatured));
+  const hasHero = page !== 'saved' || Boolean(savedFeatured);
 
   return (
     <div className={`app${isTv ? ' tv-mode' : ''}`}>
@@ -200,7 +199,7 @@ export default function App({ mode = 'web' }) {
           />
         )}
 
-        {!detail && page !== 'detail' && page !== 'together' && (
+        {!detail && page !== 'detail' && (
           <main className="home-main">
             {hasHero && (
               <Hero
@@ -249,18 +248,6 @@ export default function App({ mode = 'web' }) {
               />
             )}
           </main>
-        )}
-
-        {!detail && page === 'together' && (
-          <WatchTogether
-            titles={catalog}
-            profile={profile}
-            initialMoodId={featuredMood.id}
-            onOpen={openCard}
-            onPreview={showPreview}
-            onPreviewEnd={hidePreview}
-            isTv={isTv}
-          />
         )}
 
         {!isTv && (

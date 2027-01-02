@@ -35,13 +35,12 @@ export function usePicks({ catalog, profile, view, browse, hour, pickDate, isTv,
   );
 
   const featured = useMemo(() => {
-    if (view === 'together') return null;
     const mood = selectedMoods.length ? selectedMoods[0] : undefined;
     return selectFeatured(browseCatalog, { profile, type: typeFilter, date: pickDate, hour, mood });
   }, [view, browseCatalog, profile, typeFilter, pickDate, hour, selectedMoods]);
 
   const rows = useMemo(() => {
-    if (view === 'together' || isBrowse) return [];
+    if (isBrowse) return [];
     return selectMoodRows(catalog, {
       profile,
       type: 'all',
