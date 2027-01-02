@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import styles from './Header.module.css';
 import { CastIcon, LogoMark, SlidersIcon } from './Icons.jsx';
 import { cx } from '../lib/cx.js';
@@ -17,14 +18,32 @@ export function viewFromHash(hash = globalThis.location?.hash || '') {
 }
 
 export default function Header({ view, onNavigate, onTune, cast }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = (target) => {
+    setMenuOpen(false);
+    onNavigate(target);
+  };
   return (
     <header className={styles.topbar}>
-      <button className={styles.brand} type="button" onClick={() => onNavigate('home')} aria-label="Moody night home">
+      <button className={styles.brand} type="button"             onClick={() => navigate('home')} aria-label="Moody night home">
         <span className={styles['brand-mark']}><LogoMark width="34" height="34" /></span>
         <span>moody night</span>
       </button>
 
-      <nav className={styles['main-nav']} aria-label="Main views">
+      <button
+        type="button"
+        className={styles['hamburger']}
+        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={menuOpen}
+        aria-controls="main-nav"
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+
+      <nav id="main-nav" className={cx(styles['main-nav'], menuOpen && styles['is-open'])} aria-label="Main views">
         {VIEWS.map((item) => (
           <a
             key={item.id}
@@ -34,7 +53,7 @@ export default function Header({ view, onNavigate, onTune, cast }) {
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
               event.preventDefault();
-              onNavigate(item.id);
+              navigate(item.id);
             }}
           >
             {item.label}
