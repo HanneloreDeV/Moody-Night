@@ -1,21 +1,20 @@
 import styles from './Header.module.css';
 import { CastIcon, LogoMark, SlidersIcon } from './Icons.jsx';
 import { cx } from '../lib/cx.js';
+import { matchRoute, viewHref } from '../lib/route.js';
 
 export const VIEWS = [
   { id: 'home', label: 'Home' },
   { id: 'movies', label: 'Movies' },
   { id: 'series', label: 'Series' },
+  { id: 'saved', label: 'Saved' },
   { id: 'together', label: 'Watch together' },
 ];
 
-export function viewHref(view) {
-  return view === 'home' ? '#/' : `#/${view}`;
-}
+export { viewHref };
 
 export function viewFromHash(hash = globalThis.location?.hash || '') {
-  const id = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-  return VIEWS.some((item) => item.id === id) ? id : 'home';
+  return matchRoute(hash).view;
 }
 
 export default function Header({ view, onNavigate, onTune, cast }) {
