@@ -352,7 +352,6 @@ export function clearHistory(profile, now = Date.now()) {
     ...profile,
     moodCounts: {},
     opened: {},
-    dismissed: {},
     updatedAt: now,
   };
 }
