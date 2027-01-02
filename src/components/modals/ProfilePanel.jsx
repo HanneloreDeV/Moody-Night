@@ -25,7 +25,14 @@ export default function ProfilePanel({
   const [confirmClear, setConfirmClear] = useState(false);
 
   const full = selected.length >= MAX_FAVOURITE_GENRES;
-  const learned = rankMoods(profile, hour).filter((mood) => mood.usage > 0);
+  const importedMoodCounts = profile.importedMoodCounts || {};
+  const localMoodCounts = {};
+  for (const [id, count] of Object.entries(profile.moodCounts || {})) {
+    const imported = Number(importedMoodCounts[id]) || 0;
+    const local = Math.max(0, (Number(count) || 0) - imported);
+    if (local > 0) localMoodCounts[id] = local;
+  }
+  const learned = rankMoods({ ...profile, moodCounts: localMoodCounts }, hour).filter((mood) => mood.usage > 0);
   const openedCount = Object.keys(profile.opened).length;
   const clearableOpenedCount = Object.values(profile.opened || {}).filter((value) => !value?.imported).length;
   const hiddenTitles = Object.entries(profile.dismissed)
@@ -97,7 +104,6 @@ export default function ProfilePanel({
         <section className={panel['panel-section']}>
           <div className={panel['picker-heading']}>
             <b>What Moody night learned</b>
-            <span>{openedCount} opened · {hiddenCount} not for me</span>
           </div>
           {learned.length || hiddenTitles.length ? (
             <>
@@ -179,7 +185,7 @@ export default function ProfilePanel({
           </div>
         </section>
 
-        <StremioAccount stremio={stremio} />
+        <StremioAccount stremio={stremio} savedCount={Object.keys(profile.saved || {}).length} />
       </div>
     </Modal>
   );

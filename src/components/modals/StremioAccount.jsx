@@ -4,7 +4,7 @@ import panel from '../ui/panel.module.css';
 import Button from '../ui/Button.jsx';
 import { cx } from '../../lib/cx.js';
 
-export default function StremioAccount({ stremio }) {
+export default function StremioAccount({ stremio, savedCount = 0 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { session, busy, error, onLogin, onLogout, onSync } = stremio || {};
@@ -58,22 +58,23 @@ export default function StremioAccount({ stremio }) {
     );
   }
 
-  const addons = session.addons || [];
-  const addonLine = addons.length
-    ? `Add-ons: ${addons.slice(0, 4).map((addon) => addon.name).join(', ')}${addons.length > 4 ? ` and ${addons.length - 4} more` : ''}`
-    : 'No add-ons found.';
-
   return (
     <section className={panel['panel-section']}>
       <div className={panel['picker-heading']}>
         <b>Stremio account</b>
         <span>Connected</span>
       </div>
-      <p className={cx(panel['panel-copy'], styles['stremio-account-line'])}>
-        {session.email ? `Signed in as ${session.email}. ` : ''}
-        {session.libraryCount} in your library · {session.watchedCount} watched.
+      {session.email && (
+        <p className={cx(panel['panel-copy'], styles['stremio-account-line'])}>
+          Signed in as {session.email}.
+        </p>
+      )}
+      <p className={panel['panel-copy']}>
+        {savedCount} saved · {session.watchedCount} watched.
       </p>
-      <p className={panel['panel-copy']}>{addonLine}</p>
+      <p className={panel['panel-copy']}>
+        We use your Stremio watches, likes and saves to personalise this library for you.
+      </p>
       {error && <p className={styles['stremio-error']} role="alert">{error}</p>}
       <div className={panel['panel-actions']}>
         <Button variant="glass-dark" size="small" disabled={busy} onClick={onSync}>
