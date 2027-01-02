@@ -475,11 +475,25 @@ export function selectMoodRows(titles, {
       .sort((a, b) => compareTitleEntries(a, b, sort));
 
     const picks = [];
+    const typeCounts = {};
+    const maxPerType = type === 'all' || !type ? Math.ceil(perRow / 2) : perRow;
     for (const entry of rankedTitles) {
       if (picks.length >= perRow) break;
       if (used.has(entry.meta.id)) continue;
+      const itemType = entry.meta.type === 'series' ? 'series' : 'movie';
+      if ((typeCounts[itemType] || 0) >= maxPerType) continue;
       picks.push(entry.meta);
       used.add(entry.meta.id);
+      typeCounts[itemType] = (typeCounts[itemType] || 0) + 1;
+    }
+    // Fill any remaining slots if one type ran out.
+    if (picks.length < perRow) {
+      for (const entry of rankedTitles) {
+        if (picks.length >= perRow) break;
+        if (used.has(entry.meta.id)) continue;
+        picks.push(entry.meta);
+        used.add(entry.meta.id);
+      }
     }
 
     if (picks.length) rows.push({ mood, items: picks });
