@@ -4,6 +4,7 @@ import { FaPlay } from 'react-icons/fa6';
 import { CheckIcon, StarIcon, TypeIcon } from './Icons.jsx';
 import { typeKind } from './ui/Badge.jsx';
 import { cx } from '../lib/cx.js';
+import { detailHref, matchRoute } from '../lib/route.js';
 import { fallbackGradient, largerPoster, lengthLine, ratingText, runtimeLabel, stremioUrl } from '../lib/format.js';
 
 function titleFacts(meta) {
@@ -31,6 +32,18 @@ export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, on
         if (event.button !== 0) return;
         event.preventDefault();
         onOpen?.(meta, moodId, 'card');
+      }}
+      onMouseDown={(event) => {
+        if (event.button !== 1) return;
+        event.preventDefault();
+        const from = matchRoute().view;
+        window.open(detailHref(meta, from), '_blank', 'noopener,noreferrer');
+      }}
+      onAuxClick={(event) => {
+        if (event.button !== 1) return;
+        event.preventDefault();
+        const from = matchRoute().view;
+        window.open(detailHref(meta, from), '_blank', 'noopener,noreferrer');
       }}
       onMouseEnter={startPreview}
       onMouseLeave={endPreview}
