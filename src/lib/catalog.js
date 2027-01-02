@@ -1,30 +1,57 @@
 import seedData from '../data/seedCatalog.json';
 import { MIN_RATING } from './recommend.js';
 import { largerBackground, largerPoster } from './format.js';
+import { slugify } from './route.js';
 
 export const SEED_CATALOG = seedData.items;
-export const CATALOG_CACHE_KEY = 'moodlight.catalog.v1';
+export const CATALOG_CACHE_KEY = 'moodlight.catalog.v2';
 export const CACHE_MAX_AGE = 6 * 60 * 60 * 1000;
 const BASE = 'https://v3-cinemeta.strem.io';
 
-const LIVE_PATHS = [
-  '/catalog/movie/top.json',
-  '/catalog/series/top.json',
-  '/catalog/movie/top/skip=50.json',
-  '/catalog/series/top/skip=50.json',
-  '/catalog/movie/imdbRating.json',
-  '/catalog/series/imdbRating.json',
-  '/catalog/movie/imdbRating/skip=50.json',
-  '/catalog/series/imdbRating/skip=50.json',
+const MOVIE_GENRES = [
+  'Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime', 'Documentary',
+  'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Mystery', 'Romance', 'Sci-Fi',
+  'Sport', 'Thriller', 'War', 'Western',
 ];
+const SERIES_GENRES = [...MOVIE_GENRES, 'Reality-TV', 'Talk-Show', 'Game-Show'];
+const RECENT_YEARS = ['2026', '2025', '2024'];
 
-const titleExtraCache = new Map();
+function buildLivePaths() {
+  const paths = [];
+  for (const type of ['movie', 'series']) {
+    const genres = type === 'movie' ? MOVIE_GENRES : SERIES_GENRES;
+    for (const skip of [0, 50, 100, 150]) paths.push(`/catalog/${type}/top/skip=${skip}.json`);
+    for (const skip of [0, 50, 100]) paths.push(`/catalog/${type}/imdbRating/skip=${skip}.json`);
+    for (const genre of genres) paths.push(`/catalog/${type}/top/genre=${encodeURIComponent(genre)}.json`);
+    for (const year of RECENT_YEARS) paths.push(`/catalog/${type}/year/genre=${year}.json`);
+  }
+  return paths;
+}
 
-export async function fetchTitleExtra(meta, fetchImpl = globalThis.fetch) {
+const LIVE_PATHS = buildLivePaths();
+const LIVE_CONCURRENCY = 8;
+
+async function mapWithLimit(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function run() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await worker(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return results;
+}
+
+const cinemetaCache = new Map();
+
+async function fetchCinemetaInfo(meta, fetchImpl = globalThis.fetch) {
   if (!meta?.id || typeof fetchImpl !== 'function') return null;
   const type = meta.type === 'series' ? 'series' : 'movie';
   const key = `${type}/${meta.id}`;
-  if (titleExtraCache.has(key)) return titleExtraCache.get(key);
+  if (cinemetaCache.has(key)) return cinemetaCache.get(key);
   const promise = (async () => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -32,28 +59,77 @@ export async function fetchTitleExtra(meta, fetchImpl = globalThis.fetch) {
       const response = await fetchImpl(`${BASE}/meta/${type}/${encodeURIComponent(meta.id)}.json`, { signal: controller.signal });
       if (!response.ok) throw new Error(`Stremio meta returned ${response.status}`);
       const data = await response.json();
-      const info = data?.meta || {};
-      const trailers = [...new Set([
-        ...(Array.isArray(info.trailers) ? info.trailers.map((trailer) => trailer?.source) : []),
-        ...(Array.isArray(info.trailerStreams) ? info.trailerStreams.map((trailer) => trailer?.ytId) : []),
-      ].filter((id) => typeof id === 'string' && /^[\w-]{6,}$/.test(id)))];
-      return {
-        trailers,
-        moviedbId: info.moviedb_id ? String(info.moviedb_id) : '',
-        cast: Array.isArray(info.cast) ? info.cast.filter((name) => typeof name === 'string').slice(0, 4) : [],
-        director: Array.isArray(info.director) ? info.director.filter((name) => typeof name === 'string') : [],
-        awards: typeof info.awards === 'string' ? info.awards : '',
-        imdbId: typeof info.imdb_id === 'string' && info.imdb_id ? info.imdb_id : meta.id,
-      };
+      return data?.meta || null;
     } catch {
-      titleExtraCache.delete(key);
+      cinemetaCache.delete(key);
       return null;
     } finally {
       clearTimeout(timer);
     }
   })();
-  titleExtraCache.set(key, promise);
+  cinemetaCache.set(key, promise);
   return promise;
+}
+
+export async function fetchCinemetaTitle(meta, fetchImpl = globalThis.fetch) {
+  const info = await fetchCinemetaInfo(meta, fetchImpl);
+  if (!info) return null;
+  const genres = (info.genres || info.genre || []).filter((genre) => typeof genre === 'string');
+  const rating = Number.parseFloat(info.imdbRating ?? info.rating);
+  const videos = Array.isArray(info.videos) ? info.videos : [];
+  const seasons = new Set();
+  for (const video of videos) {
+    if (Number.isFinite(Number(video?.season)) && Number(video.season) > 0) seasons.add(Number(video.season));
+  }
+  return {
+    id: meta.id,
+    type: info.type === 'series' || meta.type === 'series' ? 'series' : 'movie',
+    name: String(info.name || meta.name || meta.id).trim(),
+    year: String(info.year || info.releaseInfo || '').match(/\d{4}/)?.[0] || '',
+    rating: Number.isFinite(rating) ? rating : 0,
+    popularity: Number(Number(info.popularity ?? 0).toFixed(4)) || 0,
+    genres: [...new Set(genres)],
+    runtimeMinutes: parseRuntime(info.runtime),
+    runtime: info.runtime || '',
+    description: String(info.description || '').replace(/\s+/g, ' ').trim().slice(0, 420),
+    poster: largerPoster(info.poster),
+    background: largerBackground(info.background),
+    logo: (info.logo || '').replace(/\/(small|large)\//, '/medium/'),
+    seasonCount: seasons.size || undefined,
+  };
+}
+
+export async function fetchCinemetaBySlug(type, slug, fetchImpl = globalThis.fetch) {
+  if (!slug || typeof fetchImpl !== 'function') return null;
+  const kind = type === 'series' ? 'series' : 'movie';
+  try {
+    const response = await fetchImpl(`${BASE}/catalog/${kind}/top/search=${encodeURIComponent(slug.replace(/-/g, ' '))}.json`);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const metas = Array.isArray(data?.metas) ? data.metas : [];
+    const match = metas.find((meta) => /^tt\d+$/.test(meta?.id || '') && slugify(meta?.name) === slug);
+    if (!match) return null;
+    return fetchCinemetaTitle({ id: match.id, type: kind, name: match.name }, fetchImpl);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchTitleExtra(meta, fetchImpl = globalThis.fetch) {
+  const info = await fetchCinemetaInfo(meta, fetchImpl);
+  if (!info) return null;
+  const trailers = [...new Set([
+    ...(Array.isArray(info.trailers) ? info.trailers.map((trailer) => trailer?.source) : []),
+    ...(Array.isArray(info.trailerStreams) ? info.trailerStreams.map((trailer) => trailer?.ytId) : []),
+  ].filter((id) => typeof id === 'string' && /^[\w-]{6,}$/.test(id)))];
+  return {
+    trailers,
+    moviedbId: info.moviedb_id ? String(info.moviedb_id) : '',
+    cast: Array.isArray(info.cast) ? info.cast.filter((name) => typeof name === 'string').slice(0, 4) : [],
+    director: Array.isArray(info.director) ? info.director.filter((name) => typeof name === 'string') : [],
+    awards: typeof info.awards === 'string' ? info.awards : '',
+    imdbId: typeof info.imdb_id === 'string' && info.imdb_id ? info.imdb_id : meta.id,
+  };
 }
 
 function parseRuntime(value) {
@@ -139,23 +215,24 @@ export function getStartingCatalog(storage) {
 
 export async function fetchLiveItems(fetchImpl = globalThis.fetch) {
   if (typeof fetchImpl !== 'function') return [];
-  const requests = LIVE_PATHS.map(async (pathname) => {
+  const results = await mapWithLimit(LIVE_PATHS, LIVE_CONCURRENCY, async (pathname) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetchImpl(BASE + pathname, { signal: controller.signal });
       if (!response.ok) throw new Error(`Stremio catalog returned ${response.status}`);
       const data = await response.json();
       return Array.isArray(data?.metas) ? data.metas : [];
+    } catch {
+      // One failed list must not stop the other lists.
+      return [];
     } finally {
       clearTimeout(timer);
     }
   });
-  const settled = await Promise.allSettled(requests);
   const byId = new Map();
-  for (const result of settled) {
-    if (result.status !== 'fulfilled') continue;
-    for (const raw of result.value) {
+  for (const list of results) {
+    for (const raw of list) {
       const item = normalizeLive(raw);
       if (item) byId.set(item.id, item);
     }

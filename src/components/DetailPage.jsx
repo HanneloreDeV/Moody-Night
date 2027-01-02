@@ -1,20 +1,29 @@
 import styles from './DetailPage.module.css';
-import heroStyles from './Hero.module.css';
 import rowStyles from './MoodRow.module.css';
 import { useEffect, useState } from 'react';
-import { ExternalIcon, StarIcon } from './Icons.jsx';
+import HeroInfo from './HeroInfo.jsx';
+import {
+  FaArrowLeft,
+  FaBookmark,
+  FaCircleCheck,
+  FaHeart,
+  FaPlay,
+  FaRegBookmark,
+  FaRegCircleCheck,
+  FaRegHeart,
+  FaRegThumbsDown,
+  FaRegThumbsUp,
+  FaThumbsDown,
+  FaThumbsUp,
+} from 'react-icons/fa6';
+import { ExternalIcon } from './Icons.jsx';
 import { TitleCard } from './MoodRow.jsx';
-import { Badge } from './ui/Badge.jsx';
 import Button from './ui/Button.jsx';
-import { cx } from '../lib/cx.js';
 import { fetchTitleExtra } from '../lib/catalog.js';
 import { fetchTmdbReviews, tmdbEnabled, tmdbReviewUrl } from '../lib/tmdb.js';
 import {
   fallbackGradient,
   largerPoster,
-  lengthLine,
-  ratingText,
-  runtimeLabel,
   stremioAppUrl,
   stremioUrl,
 } from '../lib/format.js';
@@ -35,7 +44,15 @@ export default function DetailPage({
   onPreview,
   onPreviewEnd,
   onDismiss,
+  dismissedStatus = false,
   onPlay,
+  likeStatus = null,
+  onRate,
+  savedStatus = false,
+  onSave,
+  watchedStatus = false,
+  onWatched,
+  stremioConnected = false,
   isTv,
 }) {
   const { meta } = detail;
@@ -45,7 +62,6 @@ export default function DetailPage({
   const [reviews, setReviews] = useState(null);
   const poster = largerPoster(meta.poster);
   const showImage = poster && !imageFailed;
-  const kind = meta.type === 'series' ? 'series' : 'movies';
 
   useEffect(() => {
     let cancelled = false;
@@ -63,13 +79,10 @@ export default function DetailPage({
     })();
 
     return () => { cancelled = true; };
-  }, [meta]);
+    // Only a different title resets the page. Filling in missing info for the
+    // same title must not clear the trailer and reviews.
+  }, [meta.id, meta.type]);
 
-  const facts = [];
-  if (meta.year) facts.push(meta.year);
-  if (meta.type === 'series') facts.push(lengthLine(meta));
-  else if (runtimeLabel(meta)) facts.push(runtimeLabel(meta));
-  const genres = meta.genres?.slice(0, 3).join(' · ') || '';
   const playHref = hasTvBridge() || !isTv ? stremioAppUrl(meta) : stremioUrl(meta);
   const trailerId = extra?.trailers?.[0] || '';
   const imdbReviewHref = `https://www.imdb.com/title/${meta.id}/reviews`;
@@ -78,8 +91,8 @@ export default function DetailPage({
   return (
     <main className={styles['detail-page']} aria-labelledby="detail-title">
       <div className={styles['detail-top']}>
-        <Button variant="glass" size="small" className={styles['detail-back']} onClick={onBack}>
-          ← Back
+        <Button variant="secondary" size="small" className={styles['detail-back']} onClick={onBack}>
+          <FaArrowLeft size={14} aria-hidden="true" /> Back
         </Button>
       </div>
 
@@ -98,22 +111,11 @@ export default function DetailPage({
         </div>
 
         <div className={styles['detail-info']}>
-          <h1 id="detail-title">{meta.name}</h1>
-          <div className={cx(heroStyles['hero-meta'], styles['detail-meta'])}>
-            {meta.rating ? (
-              <span className={cx(heroStyles['hero-badge'], heroStyles['hero-rating'])} aria-label={`IMDb rating ${ratingText(meta)}`}><StarIcon width="16" height="16" /> {ratingText(meta)}</span>
-            ) : null}
-            <Badge type={meta.type} />
-            {facts.length > 0 && (
-              <span className={heroStyles['hero-fact']}>{facts.join(' · ')}</span>
-            )}
-            {genres && (
-              <span className={heroStyles['hero-genres']}>{genres}</span>
-            )}
-          </div>
-          <p className={styles['detail-desc']}>{meta.description || 'No description is available for this title.'}</p>
-
-          <div className={styles['detail-actions']}>
+          <HeroInfo
+            meta={meta}
+            titleId="detail-title"
+            descriptionFallback="No description is available for this title."
+          >
             <Button
               href={playHref}
               title={isTv ? undefined : 'Opens the Stremio desktop app. The browser asks to open “Freedom to Stream” first; that is Stremio.'}
@@ -124,10 +126,55 @@ export default function DetailPage({
             >
               Play in Stremio <ExternalIcon width="17" height="17" />
             </Button>
-            <Button variant="glass" onClick={() => onDismiss(meta)}>
-              Not for me
-            </Button>
-          </div>
+            {stremioConnected && (
+              <>
+                <Button
+                  variant="icon"
+                  disabled={!onWatched}
+                  aria-pressed={watchedStatus}
+                  active={watchedStatus}
+                  label={watchedStatus ? 'Watched' : 'Mark as watched'}
+                  icon={watchedStatus ? <FaCircleCheck size={18} /> : <FaRegCircleCheck size={18} />}
+                  onClick={() => onWatched?.(!watchedStatus)}
+                />
+                <Button
+                  variant="icon"
+                  disabled={!onSave}
+                  aria-pressed={savedStatus}
+                  active={savedStatus}
+                  label={savedStatus ? 'Saved' : 'Save for later'}
+                  icon={savedStatus ? <FaBookmark size={17} /> : <FaRegBookmark size={17} />}
+                  onClick={() => onSave?.(!savedStatus)}
+                />
+                <Button
+                  variant="icon"
+                  disabled={!onRate}
+                  aria-pressed={likeStatus === 'liked'}
+                  active={likeStatus === 'liked'}
+                  label={likeStatus === 'liked' ? 'Liked' : 'Like'}
+                  icon={likeStatus === 'liked' ? <FaThumbsUp size={18} /> : <FaRegThumbsUp size={18} />}
+                  onClick={() => onRate?.(likeStatus === 'liked' ? null : 'liked')}
+                />
+                <Button
+                  variant="icon"
+                  disabled={!onRate}
+                  aria-pressed={likeStatus === 'loved'}
+                  active={likeStatus === 'loved'}
+                  label={likeStatus === 'loved' ? 'Loved' : 'Love'}
+                  icon={likeStatus === 'loved' ? <FaHeart size={18} /> : <FaRegHeart size={18} />}
+                  onClick={() => onRate?.(likeStatus === 'loved' ? null : 'loved')}
+                />
+              </>
+            )}
+            <Button
+              variant="icon"
+              aria-pressed={dismissedStatus}
+              active={dismissedStatus}
+              label="Not for me"
+              icon={dismissedStatus ? <FaThumbsDown size={18} /> : <FaRegThumbsDown size={18} />}
+              onClick={() => onDismiss?.(meta)}
+            />
+          </HeroInfo>
         </div>
       </section>
 
@@ -146,7 +193,7 @@ export default function DetailPage({
               </div>
             ) : (
               <button type="button" className={styles['trailer-launch']} onClick={() => setPlayingTrailer(true)}>
-                <span className={styles['trailer-play']} aria-hidden="true">▶</span>
+                <span className={styles['trailer-play']} aria-hidden="true"><FaPlay size={19} /></span>
                 <span className={styles['trailer-launch-text']}>
                   <b>Watch trailer</b>
                   <span>{meta.name}</span>
@@ -161,7 +208,7 @@ export default function DetailPage({
 
       {similar?.length > 0 && (
         <section className={styles['detail-section']} aria-labelledby="detail-similar-title">
-          <h2 id="detail-similar-title">Similar {kind}</h2>
+          <h2 id="detail-similar-title">Matching this mood</h2>
           <div className={rowStyles['row-scroller']} role="list">
             {similar.map((item) => (
               <div className={rowStyles['row-item']} role="listitem" key={item.id}>
@@ -179,7 +226,7 @@ export default function DetailPage({
       )}
 
       <section className={styles['detail-section']} aria-labelledby="detail-seen-title">
-        <h2 id="detail-seen-title">Similar {kind} you've already seen</h2>
+        <h2 id="detail-seen-title">Because you loved these</h2>
         {seenSimilar?.length > 0 ? (
           <div className={rowStyles['row-scroller']} role="list">
             {seenSimilar.map((item) => (
@@ -196,7 +243,9 @@ export default function DetailPage({
           </div>
         ) : (
           <p className={styles['detail-note']}>
-            No similar {kind} in your Stremio history yet. Sign in to Stremio in Tune my picks to use your Stremio library and watch history.
+            {stremioConnected
+              ? 'No finished titles in your Stremio history share enough genres with this one yet.'
+              : 'No similar titles in your Stremio history yet. Sign in to Stremio in Tune my picks to use your Stremio library and watch history.'}
           </p>
         )}
       </section>
