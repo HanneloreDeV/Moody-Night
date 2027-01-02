@@ -32,18 +32,6 @@ export function TitleCard({ meta, moodId, onOpen, size = 'normal', onPreview, on
         event.preventDefault();
         onOpen?.(meta, moodId, 'card');
       }}
-      onMouseDown={(event) => {
-        if (event.button === 1) {
-          event.preventDefault();
-          onOpen?.(meta, moodId, 'card');
-        }
-      }}
-      onAuxClick={(event) => {
-        if (event.button === 1) {
-          event.preventDefault();
-          onOpen?.(meta, moodId, 'card');
-        }
-      }}
       onMouseEnter={startPreview}
       onMouseLeave={endPreview}
       onFocus={startPreview}
