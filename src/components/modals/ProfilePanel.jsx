@@ -54,8 +54,8 @@ export default function ProfilePanel({
     <Modal labelledBy="profile-title" cardClassName={styles['profile-card']} onClose={onClose}>
       <div className={styles['panel-head']}>
         <div>
-          <span className="eyebrow">This device only</span>
           <h2 id="profile-title">Tune my picks</h2>
+          <p className={panel['panel-copy']}>For this device only</p>
         </div>
         <button type="button" className={styles['icon-button']} onClick={onClose} aria-label="Close tune panel">
           <CloseIcon width="20" height="20" />
