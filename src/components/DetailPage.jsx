@@ -179,6 +179,24 @@ export default function DetailPage({
       </section>
 
       {extra !== undefined && (
+        <section className={styles['detail-section']} aria-labelledby="detail-cast-title">
+          <h2 id="detail-cast-title">Cast & crew</h2>
+          {extra?.director?.length > 0 && (
+            <p className={styles['detail-note']}>
+              <b>Directed by</b> {extra.director.join(', ')}
+            </p>
+          )}
+          {extra?.cast?.length > 0 ? (
+            <p className={styles['detail-note']}>
+              {extra.cast.join(' · ')}
+            </p>
+          ) : (
+            <p className={styles['detail-note']}>No cast information found for this title.</p>
+          )}
+        </section>
+      )}
+
+      {extra !== undefined && (
         <section className={styles['detail-section']} aria-labelledby="detail-trailer-title">
           <h2 id="detail-trailer-title">Trailer</h2>
           {trailerId ? (
