@@ -18,6 +18,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -194,12 +195,15 @@ public class MainActivity extends Activity {
             if (uri == null || !APP_HOST.equals(uri.getHost())) return null;
             String path = uri.getPath();
             if (path == null || path.isEmpty() || "/".equals(path)) path = "/receiver.html";
+            if (path.equals("/receiver") || path.equals("/receiver/") || path.equals("/receiver/.html")) path = "/receiver.html";
+            if (path.endsWith("/")) path = path + "index.html";
             if (path.contains("..")) return null;
             try {
                 InputStream stream = getAssets().open("www" + path);
                 return new WebResourceResponse(mimeFor(path), charsetFor(path), stream);
             } catch (IOException error) {
-                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                Log.w(TAG, "Asset not found: " + path, error);
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
             }
         }
 
