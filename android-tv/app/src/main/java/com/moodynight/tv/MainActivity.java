@@ -65,7 +65,17 @@ public class MainActivity extends Activity {
         try { settings.setSafeBrowsingEnabled(false); } catch (Throwable ignored) { }
 
         webView.addJavascriptInterface(new TvBridge(), "MoodyTV");
-        webView.setWebViewClient(new AssetClient());
+        webView.setWebViewClient(new AssetClient() {
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                String failing = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "unknown";
+                int code = (error != null) ? error.getErrorCode() : 0;
+                String desc = (error != null) ? error.getDescription().toString() : "";
+                Log.w(TAG, "onReceivedError: " + failing + " code=" + code + " " + desc);
+                Toast.makeText(MainActivity.this, "Error " + code + ": " + failing, Toast.LENGTH_LONG).show();
+                super.onReceivedError(view, request, error);
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
